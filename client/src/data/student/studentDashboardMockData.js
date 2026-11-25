@@ -2,7 +2,7 @@ import { mockStudentProfile } from "./studentProfileMockData";
 
 export const mockStudentData = {
   profile: mockStudentProfile,
-  
+
   volunteer: {
     progress: 60,
     totalHours: 20,
@@ -25,7 +25,6 @@ export const mockStudentData = {
         organization: "Sukarelawan UM",
         date: "2026-11-10",
         hours: 4,
-        icon: "🌳",
         status: "Completed",
       },
       {
@@ -34,7 +33,6 @@ export const mockStudentData = {
         organization: "Sukarelawan UM",
         date: "2026-10-25",
         hours: 3,
-        icon: "🩸",
         status: "Completed",
       },
       {
@@ -43,7 +41,6 @@ export const mockStudentData = {
         organization: "Sukarelawan UM",
         date: "2026-10-12",
         hours: 3,
-        icon: "🩸",
         status: "Completed",
       },
     ],

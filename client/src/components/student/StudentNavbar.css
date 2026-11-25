@@ -1,5 +1,5 @@
 
-/* NAVBAR */
+/* ================= NAVBAR ================= */
 
 .student-navbar {
   width: 100%;
@@ -19,10 +19,11 @@
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
 
   position: relative;
-  z-index: 5;
+  z-index: 100;
+  overflow: visible;
 }
 
-/* WELCOME */
+/* ================= WELCOME / PAGE TITLE ================= */
 
 .student-navbar-welcome h1 {
   margin: 0;
@@ -31,20 +32,36 @@
   font-weight: 500;
 }
 
-/* RIGHT SIDE */
+/* ================= RIGHT SIDE ================= */
 
 .student-navbar-actions {
   display: flex;
   align-items: center;
   gap: 65px;
+  flex-shrink: 0;
 }
 
-/* PROFILE */
+/* ================= PROFILE WRAPPER ================= */
+
+.student-profile-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* ================= PROFILE BUTTON ================= */
 
 .student-profile {
   display: flex;
   align-items: center;
   gap: 14px;
+
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+
+  cursor: pointer;
 }
 
 .student-profile-avatar {
@@ -73,11 +90,16 @@
   white-space: nowrap;
 }
 
-/* CSS CHEVRON */
+.student-profile:hover .student-profile-name {
+  color: #286b49;
+}
+
+/* ================= PROFILE ARROW ================= */
 
 .student-profile-arrow {
   width: 7px;
   height: 7px;
+  flex-shrink: 0;
 
   border-right: 1.5px solid #555555;
   border-bottom: 1.5px solid #555555;
@@ -85,9 +107,100 @@
   transform: rotate(45deg);
   margin-left: 2px;
   margin-top: -4px;
+
+  transition: transform 0.2s ease;
 }
 
-/* NOTIFICATION */
+.student-profile-arrow.open {
+  transform: rotate(225deg);
+  margin-top: 4px;
+}
+
+/* ================= PROFILE DROPDOWN ================= */
+
+.student-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 16px);
+  right: 0;
+
+  width: 260px;
+  padding: 9px;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  background: #ffffff;
+  border: 1px solid #777777;
+  border-radius: 16px;
+
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+  z-index: 110;
+
+  animation: studentDropdownAppear 0.15s ease-out;
+}
+
+/* ================= DROPDOWN ITEMS ================= */
+
+.student-profile-dropdown-item {
+  width: 100%;
+  min-height: 42px;
+
+  display: flex;
+  align-items: center;
+
+  padding: 10px 12px;
+  box-sizing: border-box;
+
+  background: #ffffff;
+  border: 1px solid #888888;
+  border-radius: 8px;
+
+  color: #111111;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+
+  cursor: pointer;
+  transition: background 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease;
+}
+
+.student-profile-dropdown-item:hover {
+  background: #e4efe4;
+  border-color: #427a59;
+  color: #175333;
+}
+
+.student-profile-dropdown-item:active {
+  background: #c8dfcb;
+}
+
+.student-profile-dropdown-item:focus-visible,
+.student-profile:focus-visible {
+  outline: 2px solid #427a59;
+  outline-offset: 3px;
+}
+
+/* ================= DROPDOWN ANIMATION ================= */
+
+@keyframes studentDropdownAppear {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ================= NOTIFICATION ================= */
 
 .student-notification-btn {
   position: relative;
@@ -106,6 +219,8 @@
 
   color: #111111;
   cursor: pointer;
+
+  transition: color 0.2s ease;
 }
 
 .student-notification-btn:hover {
@@ -124,7 +239,7 @@
   background: #e66b5d;
 }
 
-/* RESPONSIVE */
+/* ================= RESPONSIVE ================= */
 
 @media (max-width: 700px) {
   .student-navbar {
@@ -152,6 +267,48 @@
 
   .student-profile-name {
     display: none;
+  }
+
+  .student-profile-dropdown {
+    width: 220px;
+    top: calc(100% + 14px);
+    right: -35px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .student-profile-dropdown-item {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 400px) {
+  .student-navbar {
+    padding: 0 10px;
+  }
+
+  .student-navbar-welcome h1 {
+    font-size: 15px;
+  }
+
+  .student-navbar-actions {
+    gap: 10px;
+  }
+
+  .student-profile-avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .student-profile-dropdown {
+    width: 200px;
+  }
+
+  .student-notification-btn {
+    width: 32px;
+    height: 32px;
   }
 }
 

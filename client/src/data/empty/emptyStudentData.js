@@ -37,3 +37,7 @@ export const emptyStudentDashboard = {
 export const emptyStudentFriends = [];
 
 export const emptyStudentProgrammes = [];
+
+export const emptyStudentBadges = [];
+
+export const emptyStudentHours = [];

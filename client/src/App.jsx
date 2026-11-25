@@ -8,6 +8,8 @@ import StudentSettings from './pages/StudentDashboard/StudentSettings';
 import NgoProgrammes from './pages/NgoDashboard/NgoProgrammes';
 import NgoAttendees from './pages/NgoDashboard/NgoAttendees';
 import NgoSettings from './pages/NgoDashboard/NgoSettings';
+import StudentBadges from './pages/StudentDashboard/StudentBadges';
+import StudentVerifiedHours from './pages/StudentDashboard/StudentVerifiedHours';
 
 export default function App() {
   return (
@@ -23,6 +25,8 @@ export default function App() {
         <Route path="/ngo-programmes" element={<NgoProgrammes />} />
         <Route path="/ngo-attendees" element={<NgoAttendees />} />
         <Route path="/ngo-settings" element={<NgoSettings />} />
+        <Route path="/student-badges" element={<StudentBadges />} />
+        <Route path="/student-verified-hours" element={<StudentVerifiedHours />} />
       </Routes>
     </BrowserRouter>
   );

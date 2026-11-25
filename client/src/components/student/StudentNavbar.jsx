@@ -1,32 +1,132 @@
-import React from 'react';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './StudentNavbar.css';
 
-export default function StudentNavbar({ username }) {
+export default function StudentNavbar({ username, title }) {
+  const navigate = useNavigate();
+
   const displayName = username || 'Student';
   const initial = displayName.charAt(0).toUpperCase();
+
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // ================= DROPDOWN MENU =================
+
+  const menuItems = [
+    {
+      label: '1. Profile Setting',
+      path: '/student-settings',
+    },
+    {
+      label: '2. View My Badges',
+      path: '/student-badges',
+    },
+    {
+      label: '3. Total Verified Hours',
+      path: '/student-verified-hours',
+    },
+  ];
+
+  // ================= CLOSE DROPDOWN =================
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
+        setShowDropdown(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  // ================= NAVIGATION =================
+
+  const handleMenuClick = (path) => {
+    setShowDropdown(false);
+    navigate(path);
+  };
 
   return (
     <header className="student-navbar">
 
-      {/* Welcome */}
+      {/* Welcome / Page Title */}
       <div className="student-navbar-welcome">
-        <h1>Welcome back, {displayName}!</h1>
+        <h1>
+          {title || `Welcome back, ${displayName}!`}
+        </h1>
       </div>
 
-      {/* Right side */}
+      {/* Right Side */}
       <div className="student-navbar-actions">
 
-        {/* Profile */}
-        <div className="student-profile">
-          <div className="student-profile-avatar">
-            {initial}
-          </div>
+        {/* Profile Dropdown */}
+        <div
+          className="student-profile-wrapper"
+          ref={dropdownRef}
+        >
 
-          <span className="student-profile-name">
-            {displayName}
-          </span>
+          <button
+            type="button"
+            className="student-profile"
+            onClick={() => setShowDropdown((previous) => !previous)}
+            aria-expanded={showDropdown}
+            aria-controls="student-profile-dropdown"
+          >
 
-          <span className="student-profile-arrow"></span>
+            <div className="student-profile-avatar">
+              {initial}
+            </div>
+
+            <span className="student-profile-name">
+              {displayName}
+            </span>
+
+            <span
+              className={`student-profile-arrow ${
+                showDropdown ? 'open' : ''
+              }`}
+            />
+
+          </button>
+
+          {/* Dropdown Menu */}
+          {showDropdown && (
+            <div
+              className="student-profile-dropdown"
+              id="student-profile-dropdown"
+            >
+
+              {menuItems.map((item) => (
+                <button
+                  key={item.path}
+                  type="button"
+                  className="student-profile-dropdown-item"
+                  onClick={() => handleMenuClick(item.path)}
+                >
+                  {item.label}
+                </button>
+              ))}
+
+            </div>
+          )}
+
         </div>
 
         {/* Notification */}
@@ -53,6 +153,7 @@ export default function StudentNavbar({ username }) {
         </button>
 
       </div>
+
     </header>
   );
 }

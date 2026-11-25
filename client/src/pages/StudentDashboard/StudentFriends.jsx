@@ -1,111 +1,200 @@
+
 import React, { useEffect, useState } from 'react';
+
 import { getStudentProfile } from '../../services/studentService';
 import { getStudentFriends } from '../../services/friendService';
+import { getStudentProgrammes } from '../../services/studentProgrammeService';
+
 import StudentSidebar from '../../components/student/StudentSidebar';
 import StudentNavbar from '../../components/student/StudentNavbar';
+
 import './StudentFriends.css';
 
 export default function StudentFriends() {
   const [activePage, setActivePage] = useState('Friends');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('name');
+
   const [friends, setFriends] = useState([]);
   const [profile, setProfile] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
 
-  // Invitation Modal States
+  // ================= INVITATION MODAL STATES =================
+
   const [showInvitation, setShowInvitation] = useState(false);
   const [selectedFriend, setSelectedFriend] = useState(null);
   const [selectedEvents, setSelectedEvents] = useState([]);
-  const [shortNote, setShortNote] = useState('Join me for this events');
+  const [shortNote, setShortNote] = useState(
+    'Join me for these events!'
+  );
 
-  // Fetch Friends Data
-  // Fetch Friends and Student Profile Data
-useEffect(() => {
-  let mounted = true;
+  // ================= FETCH DATA =================
 
-  const fetchFriends = async () => {
-    try {
-      const data = await getStudentFriends();
+  useEffect(() => {
+    let mounted = true;
 
-      if (mounted) {
-        setFriends(data);
+    // Fetch Friends
+    const fetchFriends = async () => {
+      try {
+        const data = await getStudentFriends();
+
+        if (mounted) {
+          setFriends(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        console.error('Failed to load friends:', error);
       }
-    } catch (error) {
-      console.error('Failed to load friends:', error);
-    }
-  };
+    };
 
-  const fetchProfile = async () => {
-    try {
-      const data = await getStudentProfile();
+    // Fetch Student Profile
+    const fetchProfile = async () => {
+      try {
+        const data = await getStudentProfile();
 
-      if (mounted) {
-        setProfile(data);
+        if (mounted) {
+          setProfile(data);
+        }
+      } catch (error) {
+        console.error('Failed to load student profile:', error);
       }
-    } catch (error) {
-      console.error('Failed to load student profile:', error);
-    }
-  };
+    };
 
-  fetchFriends();
-  fetchProfile();
+    // Fetch Available Events
+    const fetchEvents = async () => {
+      try {
+        const data = await getStudentProgrammes();
 
-  return () => {
-    mounted = false;
-  };
-}, []);
+        if (mounted) {
+          setEvents(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        console.error('Failed to load events:', error);
 
-// Search and Sort Friends
-const filteredFriends = friends
-  .filter((friend) =>
-    `${friend.name} ${friend.email}`
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase())
-  )
-  .sort((a, b) => {
-    if (sortBy === 'name') {
-      return a.name.localeCompare(b.name);
-    }
+        if (mounted) {
+          setEvents([]);
+        }
+      } finally {
+        if (mounted) {
+          setEventsLoading(false);
+        }
+      }
+    };
 
-    if (sortBy === 'hours') {
-      return b.hours - a.hours;
-    }
+    fetchFriends();
+    fetchProfile();
+    fetchEvents();
 
-    return 0;
-  });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-  // Open Invitation Modal
+  // ================= SEARCH AND SORT FRIENDS =================
+
+  const filteredFriends = friends
+    .filter((friend) =>
+      `${friend.name} ${friend.email}`
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase())
+    )
+    .sort((a, b) => {
+      if (sortBy === 'name') {
+        return a.name.localeCompare(b.name);
+      }
+
+      if (sortBy === 'hours') {
+        return b.hours - a.hours;
+      }
+
+      return 0;
+    });
+
+  // ================= AVAILABLE EVENTS =================
+
+  const availableEvents = events.filter(
+    (event) =>
+      !selectedEvents.some(
+        (selectedEvent) => selectedEvent.id === event.id
+      )
+  );
+
+  // ================= OPEN INVITATION MODAL =================
+
   const handleSendInvitation = (friend) => {
     setSelectedFriend(friend);
     setSelectedEvents([]);
-    setShortNote('Join me for this events');
+    setShortNote('Join me for these events!');
     setShowInvitation(true);
   };
 
-  // Remove Selected Event
-  const handleRemoveEvent = (event) => {
+  // ================= SELECT EVENT =================
+
+  const handleSelectEvent = (e) => {
+    const eventId = e.target.value;
+
+    if (!eventId) return;
+
+    const selectedEvent = events.find(
+      (event) => String(event.id) === eventId
+    );
+
+    if (!selectedEvent) return;
+
+    setSelectedEvents((previousEvents) => {
+      const alreadySelected = previousEvents.some(
+        (event) => event.id === selectedEvent.id
+      );
+
+      if (alreadySelected) {
+        return previousEvents;
+      }
+
+      return [...previousEvents, selectedEvent];
+    });
+  };
+
+  // ================= REMOVE SELECTED EVENT =================
+
+  const handleRemoveEvent = (eventId) => {
     setSelectedEvents((previousEvents) =>
-      previousEvents.filter((item) => item !== event)
+      previousEvents.filter((event) => event.id !== eventId)
     );
   };
 
-  // Close Invitation Modal
+  // ================= CLOSE INVITATION MODAL =================
+
   const handleCloseInvitation = () => {
     setShowInvitation(false);
     setSelectedFriend(null);
     setSelectedEvents([]);
-    setShortNote('Join me for this events');
+    setShortNote('Join me for these events!');
   };
 
-  // Submit Invitation
+  // ================= SUBMIT INVITATION =================
+
   const handleSubmitInvitation = () => {
+    if (!selectedFriend || selectedEvents.length === 0) {
+      return;
+    }
+
     // Backend invitation API will be connected later.
-    console.log('Invitation details:', {
-      recipient: selectedFriend,
-      events: selectedEvents,
-      note: shortNote,
-    });
+    const invitationData = {
+      recipientId: selectedFriend.id,
+      eventIds: selectedEvents.map((event) => event.id),
+      note: shortNote.trim(),
+    };
+
+    console.log('Invitation details:', invitationData);
+
+    alert(
+      'Invitation preview completed. Sending API is not connected yet.'
+    );
+
+    handleCloseInvitation();
   };
+
+  // ================= PAGE UI =================
 
   return (
     <div className="student-friends-page">
@@ -117,13 +206,11 @@ const filteredFriends = friends
 
       <main className="student-friends-main">
 
-        <StudentNavbar username={profile?.username || 'Student'} />
+        <StudentNavbar username={profile?.username || 'Student'}
+        title="Friends & Peers"
+        />
 
         <div className="student-friends-content">
-
-          <div className="student-friends-header">
-            <h1>Friends & Peers</h1>
-          </div>
 
           {/* Find Friends */}
           <section className="student-find-friends">
@@ -155,6 +242,7 @@ const filteredFriends = friends
             <div className="student-friends-list">
 
               {filteredFriends.length > 0 ? (
+
                 filteredFriends.map((friend) => (
 
                   <div
@@ -190,7 +278,9 @@ const filteredFriends = friends
                     <button
                       type="button"
                       className="student-send-invitation-btn"
-                      onClick={() => handleSendInvitation(friend)}
+                      onClick={() =>
+                        handleSendInvitation(friend)
+                      }
                     >
                       Send invitation
                     </button>
@@ -198,10 +288,13 @@ const filteredFriends = friends
                   </div>
 
                 ))
+
               ) : (
+
                 <p className="student-no-friends">
                   No friends found.
                 </p>
+
               )}
 
             </div>
@@ -210,7 +303,8 @@ const filteredFriends = friends
 
         </div>
 
-        {/* Send Invitation Modal */}
+        {/* ================= SEND INVITATION MODAL ================= */}
+
         {showInvitation && selectedFriend && (
 
           <div className="invitation-overlay">
@@ -227,6 +321,7 @@ const filteredFriends = friends
                 </div>
 
                 <div className="invitation-recipient-info">
+
                   <h2>
                     Recipient : {selectedFriend.name}
                   </h2>
@@ -234,6 +329,7 @@ const filteredFriends = friends
                   <p>
                     Email: {selectedFriend.email}
                   </p>
+
                 </div>
 
               </div>
@@ -243,10 +339,34 @@ const filteredFriends = friends
 
                 <label>Select Events</label>
 
-                <select disabled value="">
+                <select
+                  value=""
+                  onChange={handleSelectEvent}
+                  disabled={
+                    eventsLoading ||
+                    availableEvents.length === 0
+                  }
+                >
+
                   <option value="">
-                    Select an event
+                    {eventsLoading
+                      ? 'Loading events...'
+                      : events.length === 0
+                      ? 'No events available'
+                      : availableEvents.length === 0
+                      ? 'All events selected'
+                      : 'Select an event'}
                   </option>
+
+                  {availableEvents.map((event) => (
+                    <option
+                      key={event.id}
+                      value={event.id}
+                    >
+                      {event.name}
+                    </option>
+                  ))}
+
                 </select>
 
               </div>
@@ -260,13 +380,17 @@ const filteredFriends = friends
 
                   <div
                     className="selected-event"
-                    key={event}
+                    key={event.id}
                   >
-                    <span>{event}</span>
+
+                    <span>{event.name}</span>
 
                     <button
                       type="button"
-                      onClick={() => handleRemoveEvent(event)}
+                      aria-label={`Remove ${event.name}`}
+                      onClick={() =>
+                        handleRemoveEvent(event.id)
+                      }
                     >
                       ×
                     </button>
@@ -284,7 +408,9 @@ const filteredFriends = friends
 
                 <textarea
                   value={shortNote}
-                  onChange={(e) => setShortNote(e.target.value)}
+                  onChange={(e) =>
+                    setShortNote(e.target.value)
+                  }
                 />
 
               </div>

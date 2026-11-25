@@ -153,7 +153,8 @@ export default function StudentSettings() {
       <main className="student-settings-main">
 
         <StudentNavbar
-          username={profile.fullName || profile.username || 'Student'}
+        username={profile?.fullName}
+        title="Profile Setting"
         />
 
         <div className="student-settings-content">

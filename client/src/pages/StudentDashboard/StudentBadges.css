@@ -1,0 +1,243 @@
+
+/* ================= PAGE LAYOUT ================= */
+
+.student-badges-page {
+  display: flex;
+  min-height: 100vh;
+  background: #f0f7f0;
+}
+
+.student-badges-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.student-badges-content {
+  flex: 1;
+  padding: 24px 38px 40px;
+}
+
+.student-badges-header h1 {
+  margin: 0 0 24px;
+  color: #111;
+  font-size: 30px;
+  font-weight: 600;
+}
+
+/* ================= TOOLBAR ================= */
+
+.student-badges-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.student-badges-back {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #175333;
+  font-size: 24px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.student-badges-back span {
+  font-size: 28px;
+}
+
+.student-badges-back:hover {
+  color: #427a59;
+}
+
+/* ================= CATEGORY FILTER ================= */
+
+.student-badges-categories {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.student-badge-category-btn {
+  min-width: 155px;
+  padding: 5px 22px;
+  border: none;
+  border-radius: 24px;
+  background: #a2c2a2;
+  color: #111;
+  font-size: 22px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.student-badge-category-btn:first-child {
+  min-width: 80px;
+}
+
+.student-badge-category-btn.active {
+  background: #175333;
+  color: #fff;
+}
+
+.student-badge-category-btn:not(.active):hover {
+  background: #b8d3b8;
+}
+
+/* ================= BADGES GRID ================= */
+
+.student-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 32px;
+  row-gap: 46px;
+}
+
+/* ================= BADGE CARD ================= */
+
+.student-badge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 16px 16px 12px;
+  background: #fff;
+  border: 1px solid #d4d9d4;
+  border-radius: 20px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.22);
+}
+
+/* ================= BADGE IMAGE ================= */
+
+.student-badge-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 160px;
+  margin-bottom: 18px;
+}
+
+.student-badge-image img {
+  display: block;
+  width: 160px;
+  height: 160px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* ================= BADGE INFORMATION ================= */
+
+.student-badge-info {
+  flex: 1;
+  width: 100%;
+  text-align: center;
+}
+
+.student-badge-info h2 {
+  margin: 0 0 5px;
+  color: #111;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.student-badge-info p {
+  margin: 0 0 14px;
+  color: #999;
+  font-size: 13px;
+}
+
+/* ================= SHARE / DOWNLOAD ================= */
+
+.student-badge-actions {
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px solid #aaa;
+  text-align: center;
+}
+
+.student-badge-actions button {
+  padding: 3px 8px;
+  border: none;
+  background: transparent;
+  color: #175333;
+  font-size: 13px;
+}
+
+.student-badge-actions button:disabled {
+  cursor: not-allowed;
+}
+
+/* ================= EMPTY STATE ================= */
+
+.student-badges-placeholder {
+  grid-column: 1 / -1;
+  padding: 40px;
+  margin: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #777;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 1200px) {
+  .student-badges-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .student-badges-toolbar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .student-badges-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-badge-category-btn {
+    min-width: 110px;
+    font-size: 17px;
+  }
+
+  .student-badges-back {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 550px) {
+  .student-badges-content {
+    padding: 20px 14px;
+  }
+
+  .student-badges-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .student-badges-categories {
+    flex-wrap: wrap;
+  }
+
+  .student-badge-category-btn {
+    min-width: 90px;
+    padding: 6px 14px;
+    font-size: 15px;
+  }
+
+  .student-badges-toolbar {
+    margin-bottom: 24px;
+  }
+}

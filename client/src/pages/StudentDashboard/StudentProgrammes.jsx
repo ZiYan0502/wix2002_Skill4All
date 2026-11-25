@@ -121,9 +121,10 @@ export default function StudentProgrammes() {
       />
 
       <main className="student-programmes-main">
-
+        
         <StudentNavbar
-          username={profile?.username || 'Student'}
+        username={profile?.username}
+        title="Browse Events"
         />
 
         <div className="student-programmes-content">
