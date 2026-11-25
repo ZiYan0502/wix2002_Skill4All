@@ -1,10 +1,8 @@
+import { mockStudentProfile } from "./studentProfileMockData";
 
 export const mockStudentData = {
-  profile: {
-    studentId: "S001",
-    username: "Jia Yen",
-  },
-
+  profile: mockStudentProfile,
+  
   volunteer: {
     progress: 60,
     totalHours: 20,

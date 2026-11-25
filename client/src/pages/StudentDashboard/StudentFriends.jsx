@@ -1,5 +1,5 @@
-
 import React, { useEffect, useState } from 'react';
+import { getStudentProfile } from '../../services/studentService';
 import { getStudentFriends } from '../../services/friendService';
 import StudentSidebar from '../../components/student/StudentSidebar';
 import StudentNavbar from '../../components/student/StudentNavbar';
@@ -10,6 +10,7 @@ export default function StudentFriends() {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [friends, setFriends] = useState([]);
+  const [profile, setProfile] = useState(null);
 
   // Invitation Modal States
   const [showInvitation, setShowInvitation] = useState(false);
@@ -18,37 +19,60 @@ export default function StudentFriends() {
   const [shortNote, setShortNote] = useState('Join me for this events');
 
   // Fetch Friends Data
-  useEffect(() => {
-    const fetchFriends = async () => {
-      try {
-        const data = await getStudentFriends();
+  // Fetch Friends and Student Profile Data
+useEffect(() => {
+  let mounted = true;
+
+  const fetchFriends = async () => {
+    try {
+      const data = await getStudentFriends();
+
+      if (mounted) {
         setFriends(data);
-      } catch (error) {
-        console.error('Failed to load friends:', error);
       }
-    };
+    } catch (error) {
+      console.error('Failed to load friends:', error);
+    }
+  };
 
-    fetchFriends();
-  }, []);
+  const fetchProfile = async () => {
+    try {
+      const data = await getStudentProfile();
 
-  // Search and Sort Friends
-  const filteredFriends = friends
-    .filter((friend) =>
-      `${friend.name} ${friend.email}`
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase())
-    )
-    .sort((a, b) => {
-      if (sortBy === 'name') {
-        return a.name.localeCompare(b.name);
+      if (mounted) {
+        setProfile(data);
       }
+    } catch (error) {
+      console.error('Failed to load student profile:', error);
+    }
+  };
 
-      if (sortBy === 'hours') {
-        return b.hours - a.hours;
-      }
+  fetchFriends();
+  fetchProfile();
 
-      return 0;
-    });
+  return () => {
+    mounted = false;
+  };
+}, []);
+
+// Search and Sort Friends
+const filteredFriends = friends
+  .filter((friend) =>
+    `${friend.name} ${friend.email}`
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase())
+  )
+  .sort((a, b) => {
+    if (sortBy === 'name') {
+      return a.name.localeCompare(b.name);
+    }
+
+    if (sortBy === 'hours') {
+      return b.hours - a.hours;
+    }
+
+    return 0;
+  });
 
   // Open Invitation Modal
   const handleSendInvitation = (friend) => {
@@ -93,7 +117,7 @@ export default function StudentFriends() {
 
       <main className="student-friends-main">
 
-        <StudentNavbar username="Jia Yen" />
+        <StudentNavbar username={profile?.username || 'Student'} />
 
         <div className="student-friends-content">
 

@@ -1,10 +1,15 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
+import { getStudentProfile } from '../../services/studentService';
+import { getStudentProgrammes } from '../../services/studentProgrammeService';
+
 import StudentSidebar from '../../components/student/StudentSidebar';
 import StudentNavbar from '../../components/student/StudentNavbar';
 import StudentEventCard from '../../components/student/StudentEventCard';
-import './StudentProgrammes.css';
+import StudentEventDetails from '../../components/student/StudentEventDetails';
 
+import './StudentProgrammes.css';
 
 export default function StudentProgrammes() {
   const [activePage, setActivePage] = useState('Programmes');
@@ -16,43 +21,110 @@ export default function StudentProgrammes() {
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   const [events, setEvents] = useState([]);
+  const [profile, setProfile] = useState(null);
 
-const filteredEvents = events
-  .filter((event) => {
-    const matchesCategory =
-      activeCategory === 'All' ||
-      event.category === activeCategory;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-    const matchesSearch =
-      `${event.name} ${event.ngoName}`
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
+  // ================= FETCH DATA =================
 
-    return matchesCategory && matchesSearch;
-  })
-  .sort((a, b) => {
-    if (sortBy === 'name') {
-      return a.name.localeCompare(b.name);
-    }
+  useEffect(() => {
+    let mounted = true;
 
-    if (sortBy === 'hours') {
-      return b.hours - a.hours;
-    }
+    const fetchProfile = async () => {
+      try {
+        const data = await getStudentProfile();
 
-    return 0;
-  });
+        if (mounted) {
+          setProfile(data);
+        }
+      } catch (error) {
+        console.error(
+          'Failed to load student profile:',
+          error
+        );
+      }
+    };
+
+    const fetchProgrammes = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const data = await getStudentProgrammes();
+
+        if (mounted) {
+          setEvents(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        console.error(
+          'Failed to load student programmes:',
+          error
+        );
+
+        if (mounted) {
+          setEvents([]);
+          setError('Unable to load events.');
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProfile();
+    fetchProgrammes();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // ================= FILTER AND SORT =================
+
+  const filteredEvents = events
+    .filter((event) => {
+      const matchesCategory =
+        activeCategory === 'All' ||
+        event.category === activeCategory;
+
+      const matchesSearch =
+        `${event.name} ${event.ngoName}`
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase());
+
+      return matchesCategory && matchesSearch;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'name') {
+        return a.name.localeCompare(b.name);
+      }
+
+      if (sortBy === 'hours') {
+        return b.hours - a.hours;
+      }
+
+      return 0;
+    });
 
   const categories = ['All', 'Volunteer', 'Learning'];
 
+  // ================= PAGE UI =================
+
   return (
     <div className="student-programmes-page">
+
       <StudentSidebar
         activePage={activePage}
         onNavigate={setActivePage}
       />
 
       <main className="student-programmes-main">
-        <StudentNavbar username="Jia Yen" />
+
+        <StudentNavbar
+          username={profile?.username || 'Student'}
+        />
 
         <div className="student-programmes-content">
 
@@ -65,6 +137,7 @@ const filteredEvents = events
           <section className="student-programmes-toolbar">
 
             <div className="student-programmes-categories">
+
               {categories.map((category) => (
                 <button
                   key={category}
@@ -79,9 +152,11 @@ const filteredEvents = events
                   {category}
                 </button>
               ))}
+
             </div>
 
             <div className="student-programmes-controls">
+
               <input
                 type="text"
                 placeholder="Search..."
@@ -96,104 +171,57 @@ const filteredEvents = events
                 <option value="name">Sort by name</option>
                 <option value="hours">Sort by hours</option>
               </select>
+
             </div>
 
           </section>
 
           {/* Event Cards */}
           <section className="student-events-grid">
-            {filteredEvents.length > 0 ? (
+
+            {loading ? (
+
+              <p className="student-events-placeholder">
+                Loading events...
+              </p>
+
+            ) : error ? (
+
+              <p className="student-events-placeholder">
+                {error}
+              </p>
+
+            ) : filteredEvents.length > 0 ? (
+
               filteredEvents.map((event) => (
-              <StudentEventCard
-              key={event.id}
-              event={event}
-              onView={setSelectedEvent}
-              />
-            ))
-          ) : (
-          <p className="student-events-placeholder">
-            No events available yet.
-            </p>
-          )}
+                <StudentEventCard
+                  key={event.id}
+                  event={event}
+                  onView={setSelectedEvent}
+                />
+              ))
+
+            ) : (
+
+              <p className="student-events-placeholder">
+                {events.length === 0
+                  ? 'No events available yet.'
+                  : 'No matching events found.'}
+              </p>
+
+            )}
+
           </section>
 
         </div>
 
-        {/* Event Details Modal */}
-        {selectedEvent && (
-          <div className="event-details-overlay">
-            <div className="event-details-modal">
-
-              <button
-                type="button"
-                className="event-details-close"
-                onClick={() => setSelectedEvent(null)}
-              >
-                ×
-              </button>
-
-              <h1>Event Details</h1>
-
-              <div className="event-details-content">
-                {selectedEvent.imageUrl && (
-                  <img
-                  src={selectedEvent.imageUrl}
-                  alt={selectedEvent.name}
-                  className="event-details-image"
-                  />
-                  )}
-                  
-                  <h2>{selectedEvent.name}</h2>
-                  
-                  <p>{selectedEvent.ngoName}</p>
-                  
-                  <p>
-                    Category: {selectedEvent.category}
-                  </p>
-                  
-                  <p>
-                    Volunteer Hours: {selectedEvent.hours} Hours
-                  </p>
-
-                  <p>
-                    Date: {selectedEvent.date || 'Not available'}
-                  </p>
-                  
-                  <p>
-                    Time: {selectedEvent.time || 'Not available'}
-                  </p>
-                  
-                  <p>
-                    Location: {selectedEvent.location || 'Not available'}
-                  </p>
-                  
-                  <p>
-                    Slots: {selectedEvent.slots ?? 'Not available'}
-                  </p>
-                  
-                  <p>
-                    Description: {selectedEvent.description || 'Not available'}
-                  </p>
-                </div>
-
-              <div className="event-details-actions">
-                <button
-                  type="button"
-                  onClick={() => setSelectedEvent(null)}
-                >
-                  Cancel
-                </button>
-
-                <button type="button" disabled>
-                  Confirm & Join
-                </button>
-              </div>
-
-            </div>
-          </div>
-        )}
-
+      {/* Event Details Modal */}
+      <StudentEventDetails
+      event={selectedEvent}
+      onClose={() => setSelectedEvent(null)}
+      />
       </main>
+
     </div>
   );
 }
