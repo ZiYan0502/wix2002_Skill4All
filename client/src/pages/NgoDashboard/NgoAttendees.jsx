@@ -1,39 +1,55 @@
+import React, { useEffect, useState } from "react";
 
-import React, { useEffect, useState } from 'react';
+import NgoSidebar from "../../components/ngo/NgoSidebar";
+import NgoNavbar from "../../components/ngo/NgoNavbar";
+import NgoInviteEvent from "../../components/ngo/NgoInviteEvent";
 
-import NgoSidebar from '../../components/ngo/NgoSidebar';
-import NgoNavbar from '../../components/ngo/NgoNavbar';
+import { USE_MOCK_DATA } from "../../services/config";
 
 import {
   getNgoVolunteers,
   getNgoProfile
-} from '../../services/ngoService';
+} from "../../services/ngoService";
 
-import './NgoAttendees.css';
+import "./NgoAttendees.css";
 
 export default function NgoAttendees() {
 
   const [volunteers, setVolunteers] = useState([]);
   const [profile, setProfile] = useState(null);
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('name-asc');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState("name-asc");
 
   const [selectedVolunteers, setSelectedVolunteers] =
     useState([]);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [invitingVolunteers, setInvitingVolunteers] =
+    useState([]);
 
-  // Load volunteers and NGO profile
+  const [showInviteModal, setShowInviteModal] =
+    useState(false);
+
+  const [successMessage, setSuccessMessage] =
+    useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // =====================================
+  // LOAD DATA
+  // =====================================
+
   useEffect(() => {
 
     let isMounted = true;
 
     const loadData = async () => {
+
       try {
+
         setLoading(true);
-        setError('');
+        setError("");
 
         const [volunteerData, profileData] =
           await Promise.all([
@@ -54,7 +70,7 @@ export default function NgoAttendees() {
       } catch (err) {
 
         if (isMounted) {
-          setError('Failed to load volunteers.');
+          setError("Failed to load volunteers.");
           console.error(err);
         }
 
@@ -75,40 +91,46 @@ export default function NgoAttendees() {
 
   }, []);
 
-  // Search volunteers
+  // =====================================
+  // SEARCH
+  // =====================================
+
   const filteredVolunteers = volunteers.filter(
-    (volunteer) => {
+    volunteer => {
 
       const keyword = searchTerm.trim().toLowerCase();
 
       return (
-        (volunteer.name || '')
+        (volunteer.name || "")
           .toLowerCase()
           .includes(keyword) ||
 
-        (volunteer.contact || '')
+        (volunteer.contact || "")
           .toLowerCase()
           .includes(keyword)
       );
     }
   );
 
-  // Sort volunteers
+  // =====================================
+  // SORT
+  // =====================================
+
   const sortedVolunteers = [...filteredVolunteers].sort(
     (a, b) => {
 
       switch (sortBy) {
 
-        case 'name-asc':
-          return (a.name || '').localeCompare(b.name || '');
+        case "name-asc":
+          return (a.name || "").localeCompare(b.name || "");
 
-        case 'name-desc':
-          return (b.name || '').localeCompare(a.name || '');
+        case "name-desc":
+          return (b.name || "").localeCompare(a.name || "");
 
-        case 'hours-desc':
+        case "hours-desc":
           return (b.hours ?? 0) - (a.hours ?? 0);
 
-        case 'hours-asc':
+        case "hours-asc":
           return (a.hours ?? 0) - (b.hours ?? 0);
 
         default:
@@ -117,16 +139,98 @@ export default function NgoAttendees() {
     }
   );
 
-  // Select or unselect volunteer
+  // =====================================
+  // SELECT VOLUNTEERS
+  // =====================================
+
   const handleSelectVolunteer = (volunteerId) => {
 
-    setSelectedVolunteers((previous) =>
+    setSelectedVolunteers(previous =>
       previous.includes(volunteerId)
-        ? previous.filter((id) => id !== volunteerId)
+        ? previous.filter(id => id !== volunteerId)
         : [...previous, volunteerId]
     );
 
   };
+
+  // =====================================
+  // INDIVIDUAL INVITATION
+  // =====================================
+
+  const handleInviteVolunteer = (volunteer) => {
+
+    setSuccessMessage("");
+    setInvitingVolunteers([volunteer]);
+    setShowInviteModal(true);
+
+  };
+
+  // =====================================
+  // MULTIPLE INVITATIONS
+  // =====================================
+
+  const handleInviteSelected = () => {
+
+    const selected = volunteers.filter(
+      volunteer =>
+        selectedVolunteers.includes(volunteer.id)
+    );
+
+    if (selected.length === 0) return;
+
+    setSuccessMessage("");
+    setInvitingVolunteers(selected);
+    setShowInviteModal(true);
+
+  };
+
+  // =====================================
+  // CLOSE MODAL
+  // =====================================
+
+  const handleCloseInvite = () => {
+
+    setShowInviteModal(false);
+    setInvitingVolunteers([]);
+
+  };
+
+  // =====================================
+  // INVITATION RESULT
+  // =====================================
+
+  const handleInvitationSent = (result) => {
+
+    let message = "";
+
+    if (result.sentCount > 0) {
+
+      message =
+        `${result.sentCount} mock invitation(s) created successfully.`;
+
+    }
+
+    if (result.skippedCount > 0) {
+
+      message +=
+        ` ${result.skippedCount} volunteer(s) already invited.`;
+
+    }
+
+    setSuccessMessage(message.trim());
+
+    setSelectedVolunteers(previous =>
+      previous.filter(
+        id => !invitingVolunteers.some(
+          volunteer => volunteer.id === id
+        )
+      )
+    );
+
+  };
+
+  const actionsDisabled =
+    !USE_MOCK_DATA || loading || Boolean(error);
 
   return (
     <div className="ngo-attendees-page">
@@ -154,7 +258,7 @@ export default function NgoAttendees() {
 
           </div>
 
-          {/* Search and Sort */}
+          {/* Toolbar */}
           <div className="ngo-attendees-toolbar">
 
             {/* Search */}
@@ -186,54 +290,95 @@ export default function NgoAttendees() {
 
             </div>
 
-            {/* Sort */}
-            <div className="ngo-attendees-sort">
+            {/* Toolbar Right */}
+            <div className="ngo-attendees-toolbar-right">
 
-              <svg
-                width="21"
-                height="21"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M7 20V4" />
-                <path d="M3 8L7 4L11 8" />
-                <path d="M17 4V20" />
-                <path d="M13 16L17 20L21 16" />
-              </svg>
+              {/* Sort */}
+              <div className="ngo-attendees-sort">
 
-              <select
-                aria-label="Sort volunteers"
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(e.target.value)
+                <svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 20V4" />
+                  <path d="M3 8L7 4L11 8" />
+                  <path d="M17 4V20" />
+                  <path d="M13 16L17 20L21 16" />
+                </svg>
+
+                <select
+                  aria-label="Sort volunteers"
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(e.target.value)
+                  }
+                >
+
+                  <option value="name-asc">
+                    Sort by name
+                  </option>
+
+                  <option value="name-desc">
+                    Name (Z-A)
+                  </option>
+
+                  <option value="hours-desc">
+                    Highest hours
+                  </option>
+
+                  <option value="hours-asc">
+                    Lowest hours
+                  </option>
+
+                </select>
+
+              </div>
+
+              {/* Batch Invitation */}
+              <button
+                type="button"
+                className="ngo-invite-selected-btn"
+                onClick={handleInviteSelected}
+                disabled={
+                  actionsDisabled ||
+                  selectedVolunteers.length === 0
                 }
               >
-                <option value="name-asc">
-                  Sort by name
-                </option>
-
-                <option value="name-desc">
-                  Name (Z-A)
-                </option>
-
-                <option value="hours-desc">
-                  Highest hours
-                </option>
-
-                <option value="hours-asc">
-                  Lowest hours
-                </option>
-
-              </select>
+                Invite Selected ({selectedVolunteers.length})
+              </button>
 
             </div>
 
           </div>
+
+          {/* Invitation Feedback */}
+          {successMessage && (
+
+            <div
+              className="ngo-attendees-success"
+              role="status"
+            >
+
+              <span>{successMessage}</span>
+
+              <button
+                type="button"
+                onClick={() => setSuccessMessage("")}
+                aria-label="Dismiss message"
+              >
+                ×
+              </button>
+
+            </div>
+
+          )}
 
           {/* Volunteers Table */}
           <section className="ngo-attendees-table-card">
@@ -257,19 +402,21 @@ export default function NgoAttendees() {
                 <table className="ngo-attendees-table">
 
                   <thead>
+
                     <tr>
                       <th scope="col" colSpan={2}>NAME</th>
                       <th scope="col">CONTACT</th>
                       <th scope="col">HOURS</th>
                       <th scope="col">ACTIONS</th>
                     </tr>
+
                   </thead>
 
                   <tbody>
 
                     {sortedVolunteers.length > 0 ? (
 
-                      sortedVolunteers.map((volunteer) => (
+                      sortedVolunteers.map(volunteer => (
 
                         <tr key={volunteer.id}>
 
@@ -285,11 +432,12 @@ export default function NgoAttendees() {
                               onChange={() =>
                                 handleSelectVolunteer(volunteer.id)
                               }
+                              disabled={actionsDisabled}
                             />
 
                           </td>
 
-                          {/* Name and Profile Picture */}
+                          {/* Volunteer Profile */}
                           <td>
 
                             <div className="ngo-volunteer-name">
@@ -308,7 +456,7 @@ export default function NgoAttendees() {
                                   <span>
                                     {volunteer.name
                                       ?.charAt(0)
-                                      .toUpperCase() || '?'}
+                                      .toUpperCase() || "?"}
                                   </span>
 
                                 )}
@@ -325,21 +473,24 @@ export default function NgoAttendees() {
 
                           {/* Contact */}
                           <td className="ngo-volunteer-contact">
-                            {volunteer.contact || '—'}
+                            {volunteer.contact || "—"}
                           </td>
 
-                          {/* Volunteer Hours */}
+                          {/* Hours */}
                           <td className="ngo-volunteer-hours">
-                            {volunteer.hours ?? '—'}
+                            {volunteer.hours ?? "—"}
                           </td>
 
-                          {/* Invite Button */}
+                          {/* Individual Invitation */}
                           <td className="ngo-volunteer-actions">
 
                             <button
                               type="button"
                               className="ngo-volunteer-invite-btn"
-                              disabled
+                              onClick={() =>
+                                handleInviteVolunteer(volunteer)
+                              }
+                              disabled={actionsDisabled}
                             >
                               Invite to events
                             </button>
@@ -353,12 +504,14 @@ export default function NgoAttendees() {
                     ) : (
 
                       <tr>
+
                         <td
                           colSpan={5}
                           className="ngo-attendees-empty"
                         >
                           No volunteers found.
                         </td>
+
                       </tr>
 
                     )}
@@ -376,6 +529,17 @@ export default function NgoAttendees() {
         </main>
 
       </div>
+
+      {/* Invitation Modal */}
+      {showInviteModal && (
+
+        <NgoInviteEvent
+          volunteers={invitingVolunteers}
+          onClose={handleCloseInvite}
+          onSent={handleInvitationSent}
+        />
+
+      )}
 
     </div>
   );

@@ -1,42 +1,56 @@
-import React, { useEffect, useState } from 'react';
-import NgoSidebar from '../../components/ngo/NgoSidebar';
-import NgoNavbar from '../../components/ngo/NgoNavbar';
+import React, { useEffect, useState } from "react";
+
+import NgoSidebar from "../../components/ngo/NgoSidebar";
+import NgoNavbar from "../../components/ngo/NgoNavbar";
+import NgoCreatePost from "../../components/ngo/NgoCreatePost";
+
+import { USE_MOCK_DATA } from "../../services/config";
 
 import {
   getNgoManageProgrammes,
-  getNgoProfile
-} from '../../services/ngoService';
+  getNgoProfile,
+  publishNgoProgramme,
+  unpublishNgoProgramme
+} from "../../services/ngoService";
 
-import './NgoProgrammes.css';
+import "./NgoProgrammes.css";
 
-function EventCard({ programme, isPast = false }) {
-  const isDraft = programme.status === 'Draft';
+// =====================================
+// EVENT CARD
+// =====================================
+
+function EventCard({
+  programme,
+  isPast = false,
+  onEdit,
+  onTogglePublish,
+  disabled = false
+}) {
+  const isDraft = programme.status === "Draft";
 
   return (
     <article
-      className={`ngo-event-card ${isPast ? 'past-event' : ''}`}
+      className={`ngo-event-card ${isPast ? "past-event" : ""}`}
     >
+
       {/* Cover Image */}
       <div className="ngo-event-image">
-        {programme.imageUrl ? (
+
+        {programme.imageUrl && (
           <img
             src={programme.imageUrl}
             alt={programme.title}
           />
-        ) : (
-          <span className="ngo-event-no-image">
-            No Image
-          </span>
         )}
 
-        {/* Status Badge */}
         <span
           className={`ngo-event-status ${
-            (programme.status || '').toLowerCase()
+            (programme.status || "").toLowerCase()
           }`}
         >
           {programme.status}
         </span>
+
       </div>
 
       {/* Event Information */}
@@ -48,26 +62,26 @@ function EventCard({ programme, isPast = false }) {
 
           <div className="ngo-event-detail">
             <span>▦</span>
-            <span>Date: {programme.date || '—'}</span>
+            <span>Date: {programme.date || "—"}</span>
           </div>
 
           <div className="ngo-event-detail">
             <span>◷</span>
-            <span>Time: {programme.time || '—'}</span>
+            <span>Time: {programme.time || "—"}</span>
           </div>
 
           <div className="ngo-event-detail">
             <span>♧</span>
             <span>
-              Location: {programme.location || '—'}
+              Location: {programme.location || "—"}
             </span>
           </div>
 
           <div className="ngo-event-detail">
             <span>♟</span>
             <span>
-              Slots: {programme.joinedCount ?? '—'}/
-              {programme.slots ?? '—'} Joined
+              Slots: {programme.joinedCount ?? "—"}/
+              {programme.slots ?? "—"} Joined
             </span>
           </div>
 
@@ -79,7 +93,8 @@ function EventCard({ programme, isPast = false }) {
           <button
             type="button"
             className="ngo-event-edit-btn"
-            disabled
+            onClick={() => onEdit(programme)}
+            disabled={disabled}
           >
             Edit
           </button>
@@ -89,24 +104,31 @@ function EventCard({ programme, isPast = false }) {
               type="button"
               className={
                 isDraft
-                  ? 'ngo-event-publish-btn'
-                  : 'ngo-event-unpublish-btn'
+                  ? "ngo-event-publish-btn"
+                  : "ngo-event-unpublish-btn"
               }
-              disabled
+              onClick={() => onTogglePublish(programme)}
+              disabled={disabled}
             >
-              {isDraft ? 'Publish' : 'Unpublish'}
+              {isDraft ? "Publish" : "Unpublish"}
             </button>
           )}
 
         </div>
+
       </div>
+
     </article>
   );
 }
 
+// =====================================
+// MANAGE EVENTS PAGE
+// =====================================
+
 export default function NgoProgrammes() {
 
-  const [category, setCategory] = useState('Volunteer');
+  const [category, setCategory] = useState("Volunteer");
 
   const [programmes, setProgrammes] = useState([]);
 
@@ -114,23 +136,34 @@ export default function NgoProgrammes() {
 
   const [loading, setLoading] = useState(true);
 
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
-  // Load programmes and NGO profile
+  const [actionError, setActionError] = useState("");
+
+  const [showCreatePost, setShowCreatePost] = useState(false);
+
+  const [editingProgramme, setEditingProgramme] =
+    useState(null);
+
+  const [updatingId, setUpdatingId] = useState(null);
+
+  // =====================================
+  // LOAD DATA
+  // =====================================
+
   useEffect(() => {
-
     let isMounted = true;
 
     const loadData = async () => {
       try {
         setLoading(true);
-        setError('');
-        
+        setError("");
+
         const [programmeData, profileData] =
-        await Promise.all([
+          await Promise.all([
             getNgoManageProgrammes(),
             getNgoProfile()
-        ]);
+          ]);
 
         if (!isMounted) return;
 
@@ -143,18 +176,14 @@ export default function NgoProgrammes() {
         setProfile(profileData);
 
       } catch (err) {
-
         if (isMounted) {
-          setError('Failed to load programmes.');
+          setError("Failed to load programmes.");
           console.error(err);
         }
-
       } finally {
-
         if (isMounted) {
           setLoading(false);
         }
-
       }
     };
 
@@ -166,23 +195,94 @@ export default function NgoProgrammes() {
 
   }, []);
 
-  // Filter Volunteer / Learning
+  // =====================================
+  // CREATE POST
+  // =====================================
+
+  const handleProgrammeCreated = (createdProgramme) => {
+    setProgrammes(prev => [
+      ...prev,
+      createdProgramme
+    ]);
+
+    setCategory(createdProgramme.category);
+    setActionError("");
+  };
+
+  // =====================================
+  // EDIT EVENT
+  // =====================================
+
+  const handleEdit = (programme) => {
+    setActionError("");
+    setEditingProgramme(programme);
+  };
+
+  const handleProgrammeUpdated = (updatedProgramme) => {
+    setProgrammes(prev =>
+      prev.map(programme =>
+        programme.id === updatedProgramme.id
+          ? updatedProgramme
+          : programme
+      )
+    );
+
+    setCategory(updatedProgramme.category);
+    setActionError("");
+  };
+
+  // =====================================
+  // PUBLISH / UNPUBLISH
+  // =====================================
+
+  const handleTogglePublish = async (programme) => {
+    if (updatingId !== null) return;
+
+    try {
+      setUpdatingId(programme.id);
+      setActionError("");
+
+      const updatedProgramme =
+        programme.status === "Draft"
+          ? await publishNgoProgramme(programme.id)
+          : await unpublishNgoProgramme(programme.id);
+
+      handleProgrammeUpdated(updatedProgramme);
+
+    } catch (err) {
+      setActionError(
+        err.message || "Failed to update programme."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // =====================================
+  // FILTER PROGRAMMES
+  // =====================================
+
   const filteredProgrammes = programmes.filter(
-    (programme) => programme.category === category
+    programme => programme.category === category
   );
 
-  // Active Events
   const activeEvents = filteredProgrammes.filter(
-    (programme) =>
-      ['Pending', 'Ongoing', 'Draft'].includes(
+    programme =>
+      ["Pending", "Ongoing", "Draft"].includes(
         programme.status
       )
   );
 
-  // Past Events
   const pastEvents = filteredProgrammes.filter(
-    (programme) => programme.status === 'Done'
+    programme => programme.status === "Done"
   );
+
+  // Actions are available in Mock Mode only
+  const actionsDisabled =
+    !USE_MOCK_DATA ||
+    loading ||
+    Boolean(error) ||
+    updatingId !== null;
 
   return (
     <div className="ngo-programmes-page">
@@ -199,18 +299,17 @@ export default function NgoProgrammes() {
 
         <main className="ngo-programmes-content">
 
-          {/* Top Actions */}
+          {/* Toolbar */}
           <div className="ngo-programmes-toolbar">
 
-            {/* Category Toggle */}
             <div className="ngo-category-toggle">
 
               <button
                 type="button"
                 className={
-                  category === 'Volunteer' ? 'active' : ''
+                  category === "Volunteer" ? "active" : ""
                 }
-                onClick={() => setCategory('Volunteer')}
+                onClick={() => setCategory("Volunteer")}
               >
                 Volunteer
               </button>
@@ -218,35 +317,50 @@ export default function NgoProgrammes() {
               <button
                 type="button"
                 className={
-                  category === 'Learning' ? 'active' : ''
+                  category === "Learning" ? "active" : ""
                 }
-                onClick={() => setCategory('Learning')}
+                onClick={() => setCategory("Learning")}
               >
                 Learning
               </button>
 
             </div>
 
-            {/* Create Post */}
             <button
               type="button"
               className="ngo-programmes-create-btn"
-              disabled
+              onClick={() => {
+                setActionError("");
+                setShowCreatePost(true);
+              }}
+              disabled={actionsDisabled}
             >
               Create Post ＋
             </button>
 
           </div>
 
+          {/* Loading */}
           {loading && (
             <p className="ngo-programmes-message">
               Loading programmes...
             </p>
           )}
 
+          {/* Load Error */}
           {error && (
             <p className="ngo-programmes-error">
               {error}
+            </p>
+          )}
+
+          {/* Action Error */}
+          {actionError && (
+            <p
+              className="ngo-programmes-error"
+              role="alert"
+            >
+              {actionError}
             </p>
           )}
 
@@ -262,10 +376,13 @@ export default function NgoProgrammes() {
 
                   <div className="ngo-events-grid">
 
-                    {activeEvents.map((programme) => (
+                    {activeEvents.map(programme => (
                       <EventCard
                         key={programme.id}
                         programme={programme}
+                        onEdit={handleEdit}
+                        onTogglePublish={handleTogglePublish}
+                        disabled={actionsDisabled}
                       />
                     ))}
 
@@ -290,11 +407,13 @@ export default function NgoProgrammes() {
 
                   <div className="ngo-events-grid">
 
-                    {pastEvents.map((programme) => (
+                    {pastEvents.map(programme => (
                       <EventCard
                         key={programme.id}
                         programme={programme}
                         isPast
+                        onEdit={handleEdit}
+                        disabled={actionsDisabled}
                       />
                     ))}
 
@@ -316,6 +435,26 @@ export default function NgoProgrammes() {
         </main>
 
       </div>
+
+      {/* Create Post Modal */}
+      {showCreatePost && (
+        <NgoCreatePost
+          initialCategory={category}
+          onClose={() => setShowCreatePost(false)}
+          onCreated={handleProgrammeCreated}
+        />
+      )}
+
+      {/* Edit Event Modal */}
+      {editingProgramme && (
+        <NgoCreatePost
+          key={editingProgramme.id}
+          initialProgramme={editingProgramme}
+          onClose={() => setEditingProgramme(null)}
+          onUpdated={handleProgrammeUpdated}
+        />
+      )}
+
     </div>
   );
 }

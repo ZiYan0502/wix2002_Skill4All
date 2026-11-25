@@ -1,14 +1,16 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NgoSidebar from '../../components/ngo/NgoSidebar';
 import NgoNavbar from '../../components/ngo/NgoNavbar';
 import './NgoDashboard.css';
+import NgoCreatePost from '../../components/ngo/NgoCreatePost';
+import { USE_MOCK_DATA } from '../../services/config';
 
 import {
   getNgoProgrammes,
   getNgoAttendees,
-  getNgoProfile
+  getNgoProfile,
+  updateNgoProgramme
 } from '../../services/ngoService';
 
 export default function Dashboard() {
@@ -16,6 +18,7 @@ export default function Dashboard() {
   const cardsTrackRef = useRef(null);
 
   const [cards, setCards] = useState([]);
+  const [showCreatePost, setShowCreatePost] = useState(false);
   const [editingStatusId, setEditingStatusId] = useState(null);
   const [attendees, setAttendees] = useState([]);
 
@@ -28,6 +31,7 @@ export default function Dashboard() {
   const [sortBy, setSortBy] = useState('name');
   const [attendeeSortBy, setAttendeeSortBy] = useState('name');
 
+  const [editingAttendance, setEditingAttendance] = useState(false);
   const [selectedAttendees, setSelectedAttendees] = useState([]);
   const [pendingAttendance, setPendingAttendance] = useState({});
   const [loading, setLoading] = useState(true);
@@ -86,19 +90,30 @@ export default function Dashboard() {
     };
   }, []);
 
-  // Filter and sort programmes
-  const filteredCards = [...cards]
-    .filter((card) =>
-      (card.title || '')
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase())
-    )
-    .sort((a, b) => {
-      if (sortBy === 'name') {
-        return (a.title || '').localeCompare(b.title || '');
-      }
-      return 0;
-    });
+// Filter and sort programmes
+// Filter and sort programmes
+const filteredCards = [...cards]
+  .filter((card) => card.status !== 'Done')
+  .filter((card) =>
+    (card.title || '')
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase())
+  )
+  .sort((a, b) => {
+    if (sortBy === 'name') {
+      return (a.title || '').localeCompare(b.title || '');
+    }
+
+    if (sortBy === 'category') {
+      return (a.category || '').localeCompare(b.category || '');
+    }
+
+    if (sortBy === 'status') {
+      return (a.status || '').localeCompare(b.status || '');
+    }
+
+    return 0;
+  });
 
   // Filter and sort attendees
   const filteredAttendees = [...attendees]
@@ -111,19 +126,24 @@ export default function Dashboard() {
       if (attendeeSortBy === 'name') {
         return (a.name || '').localeCompare(b.name || '');
       }
+      if (attendeeSortBy === 'hours') return (b.hours ?? 0) - (a.hours ?? 0);
       return 0;
     });
 
-    // Update programme status
-    const handleStatusChange = (programmeId, newStatus) => {
-      setCards((previousCards) =>
-        previousCards.map((card) =>
-          card.id === programmeId
-      ? { ...card, status: newStatus }
-      : card
-    )
-   );
-   setEditingStatusId(null);
+  // Update programme status through the service
+  const handleStatusChange = async (programmeId, newStatus) => {
+    try {
+      const updated = await updateNgoProgramme(programmeId, {
+        status: newStatus
+      });
+      setCards(previous => previous.map(card =>
+        card.id === programmeId ? { ...card, ...updated } : card
+      ));
+      setEditingStatusId(null);
+      setError('');
+    } catch (err) {
+      setError(err.message || 'Failed to update programme status.');
+    }
   };
 
   // Carousel
@@ -179,6 +199,7 @@ export default function Dashboard() {
 
   // Set temporary attendance status
   const handleAttendanceChange = (id, status) => {
+    setSelectedAttendees(previous => previous.includes(id) ? previous : [...previous, id]);
     setPendingAttendance((previous) => ({
       ...previous,
       [id]: status
@@ -201,9 +222,7 @@ export default function Dashboard() {
         return {
           ...person,
           attendance:
-            pendingAttendance[person.id] ||
-            person.attendance ||
-            'Present'
+            pendingAttendance[person.id] || person.attendance || 'Not recorded'
         };
       })
     );
@@ -261,13 +280,15 @@ export default function Dashboard() {
                   onChange={(e) => setSortBy(e.target.value)}
                 >
                   <option value="name">Sort by name</option>
+                  <option value="category">Sort by category</option>
+                  <option value="status">Sort by status</option>
                 </select>
 
                 <button
                   className="create-btn"
                   type="button"
-                  disabled
-                  title="Waiting for Backend API"
+                  disabled={!USE_MOCK_DATA}
+                  onClick={() => setShowCreatePost(true)}
                 >
                   Create Post ＋
                 </button>
@@ -297,14 +318,12 @@ export default function Dashboard() {
 
                         <div className="card-image-area">
 
-                          {card.imageUrl ? (
+                          {card.imageUrl && (
                             <img
                               src={card.imageUrl}
                               alt={card.title}
                             />
-                          ) : (
-                            <span>No Image</span>
-                          )}
+                          )} 
 
                           {card.status && (
                             <span
@@ -382,46 +401,21 @@ export default function Dashboard() {
               <div className="table-section">
 
                 <div className="table-header-row">
-
-                  <div className="table-title">
-                    <h2>Attendance List</h2>
-                  </div>
-
-                  <div className="table-actions">
-
-                    <button type="button" disabled>
-                      + Add Name
-                    </button>
-
+                  <div className="attendance-tools-left">
                     <div className="search-bar small-search">
-                      <input
-                        type="text"
-                        placeholder="Search attendee..."
-                        value={attendeeSearch}
-                        onChange={(e) => setAttendeeSearch(e.target.value)}
-                      />
-                      <span className="search-icon">🔍</span>
+                      <input type="text" placeholder="Search..." value={attendeeSearch}
+                        onChange={e => setAttendeeSearch(e.target.value)} />
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
                     </div>
-
-                    <select
-                      className="sort-btn"
-                      value={attendeeSortBy}
-                      onChange={(e) => setAttendeeSortBy(e.target.value)}
-                    >
+                    <select className="sort-btn" value={attendeeSortBy} onChange={e => setAttendeeSortBy(e.target.value)}>
                       <option value="name">Sort by name</option>
+                      <option value="hours">Sort by hours</option>
                     </select>
-
-                    <button
-                      className="confirm-attendance-btn"
-                      type="button"
-                      onClick={handleConfirmAttendance}
-                      disabled={selectedAttendees.length === 0}
-                    >
-                      Confirm Attendance
-                    </button>
-
                   </div>
-
+                  <div className="attendance-tools-right">
+                    <button type="button" className="attendance-edit-btn" disabled={!USE_MOCK_DATA || !attendees.length} onClick={() => setEditingAttendance(v => !v)}>{editingAttendance ? 'Done' : 'Edit'}</button>
+                    <button className="confirm-attendance-btn" type="button" onClick={handleConfirmAttendance} disabled={!USE_MOCK_DATA || !selectedAttendees.length}>Confirm Attendance</button>
+                  </div>
                 </div>
 
                 <div className="table-container">
@@ -430,24 +424,10 @@ export default function Dashboard() {
 
                     <thead>
                       <tr>
-                        <th>
-                          <input
-                            type="checkbox"
-                            className="attendance-checkbox"
-                            checked={
-                              filteredAttendees.length > 0 &&
-                              filteredAttendees.every((person) =>
-                                selectedAttendees.includes(person.id)
-                              )
-                            }
-                            onChange={handleSelectAll}
-                          />
-                        </th>
-                        <th>NAME</th>
+                        <th colSpan="2">NAME</th>
                         <th>CONTACT</th>
                         <th>HOURS</th>
                         <th>ATTENDANCE</th>
-                        <th>ACTION</th>
                       </tr>
                     </thead>
 
@@ -484,7 +464,7 @@ export default function Dashboard() {
                                         className="profile-img"
                                       />
                                     ) : (
-                                      '👤'
+                                      (person.name || '?').charAt(0).toUpperCase()
                                     )}
                                   </div>
 
@@ -498,14 +478,17 @@ export default function Dashboard() {
                               </td>
 
                               <td>
-                                {person.hours ?? '—'}
+                                {editingAttendance ? (
+                                  <input className="attendance-hours-input" type="number" min="0" step="0.5" aria-label={`Hours for ${person.name}`} value={person.hours ?? ''} onChange={e => { const value = e.target.value; if (value !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0)) return; setAttendees(previous => previous.map(item => item.id === person.id ? { ...item, hours: value === '' ? null : Number(value) } : item)); }} />
+                                ) : (person.hours ?? '—')}
                               </td>
 
                               <td>
                                 <div className="attendance-cell">
 
                                   <button
-                                    className="attend-btn present"
+                                    className={`attend-btn present ${currentAttendance === 'Present' ? 'active' : ''}`}
+                                    aria-pressed={currentAttendance === 'Present'}
                                     type="button"
                                     title="Present"
                                     onClick={() =>
@@ -516,7 +499,8 @@ export default function Dashboard() {
                                   </button>
 
                                   <button
-                                    className="attend-btn absent"
+                                    className={`attend-btn absent ${currentAttendance === 'Absent' ? 'active' : ''}`}
+                                    aria-pressed={currentAttendance === 'Absent'}
                                     type="button"
                                     title="Absent"
                                     onClick={() =>
@@ -526,22 +510,7 @@ export default function Dashboard() {
                                     ✕
                                   </button>
 
-                                  <span className="attendance-status">
-                                    {currentAttendance}
-                                  </span>
-
                                 </div>
-                              </td>
-
-                              <td>
-                                <button
-                                  className="delete-post-btn"
-                                  type="button"
-                                  disabled
-                                  title="Waiting for Backend API"
-                                >
-                                  Delete
-                                </button>
                               </td>
 
                             </tr>
@@ -549,7 +518,7 @@ export default function Dashboard() {
                         })
                       ) : (
                         <tr>
-                          <td colSpan="6">
+                          <td colSpan="5">
                             No attendees available yet.
                           </td>
                         </tr>
@@ -568,6 +537,15 @@ export default function Dashboard() {
 
         </div>
 
+        {showCreatePost && (
+          <NgoCreatePost
+            onClose={() => setShowCreatePost(false)}
+            onCreated={(programme) => {
+              setCards(previous => [...previous, programme]);
+              setSearchTerm('');
+            }}
+          />
+        )}
       </main>
     </div>
   );

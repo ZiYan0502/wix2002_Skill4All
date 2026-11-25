@@ -1,0 +1,24 @@
+.ngo-create-overlay { position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,.48); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.ngo-create-modal { box-sizing: border-box; width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto; background: white; border-radius: 22px; padding: 28px; box-shadow: 0 8px 30px #0003; color: #222; }
+.ngo-create-modal * { box-sizing: border-box; }
+.ngo-create-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.ngo-create-header h2 { margin: 0; font-size: 26px; }
+.ngo-create-header button { border: 0; background: transparent; font-size: 32px; cursor: pointer; }
+.ngo-create-categories { display: flex; gap: 8px; margin-bottom: 24px; }
+.ngo-create-categories button { border: 0; border-radius: 20px; background: #a2c2a2; padding: 7px 24px; cursor: pointer; }
+.ngo-create-categories button.active { background: #155d38; color: white; }
+.ngo-create-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; }
+.ngo-create-fields { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ngo-create-fields label { display: flex; flex-direction: column; gap: 7px; font-size: 14px; font-weight: 600; min-width: 0; }
+.ngo-create-fields input:not([type=file]), .ngo-create-fields textarea { width: 100%; border: 1px solid #bcc9bf; border-radius: 9px; padding: 10px; font: inherit; font-weight: 400; background: white; }
+.ngo-create-fields textarea { resize: vertical; }
+.ngo-create-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ngo-create-upload { border: 2px dashed #a2c2a2; border-radius: 12px; min-height: 150px; padding: 12px; align-items: center; justify-content: center; text-align: center; color: #427a59; cursor: pointer; }
+.ngo-create-upload img { width: 100%; max-height: 150px; object-fit: contain; }
+.ngo-create-upload input { max-width: 100%; font-size: 12px; }
+.ngo-create-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.ngo-create-actions button { border: 0; border-radius: 9px; padding: 10px 24px; background: #e5e5e5; cursor: pointer; }
+.ngo-create-actions button[type=submit] { background: #427a59; color: white; }
+.ngo-create-modal button:disabled { opacity: .5; cursor: not-allowed; }
+.ngo-create-error { color: #b42318; margin-top: 14px; }
+@media(max-width: 650px) { .ngo-create-grid { grid-template-columns: 1fr; } .ngo-create-modal { padding: 20px; } }

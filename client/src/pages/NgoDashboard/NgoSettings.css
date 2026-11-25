@@ -1,4 +1,3 @@
-
 /* ================= PAGE LAYOUT ================= */
 
 .ngo-settings-page {
@@ -25,8 +24,10 @@
 /* ================= SETTINGS CARD ================= */
 
 .ngo-settings-card {
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) 1px minmax(0, 1.2fr);
+  grid-template-columns:
+    minmax(0, 0.8fr) 1px minmax(0, 1.2fr);
   align-items: stretch;
   gap: 44px;
 
@@ -50,6 +51,7 @@
   align-items: center;
   justify-content: center;
   gap: 45px;
+  min-width: 0;
 }
 
 .ngo-settings-logo {
@@ -58,6 +60,7 @@
   justify-content: center;
 
   width: 230px;
+  max-width: 100%;
   height: 250px;
 }
 
@@ -67,9 +70,10 @@
   object-fit: contain;
 }
 
-/* Logo Placeholder */
+/* ================= LOGO PLACEHOLDER ================= */
 
 .ngo-settings-logo-placeholder {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -102,6 +106,7 @@
 }
 
 .ngo-settings-change-photo {
+  box-sizing: border-box;
   width: 100%;
   max-width: 260px;
 
@@ -113,6 +118,7 @@
   background: #ffffff;
   color: #3b7051;
 
+  font-family: inherit;
   font-size: 21px;
   font-weight: 500;
 
@@ -131,6 +137,7 @@
   background: transparent;
   color: #111111;
 
+  font-family: inherit;
   font-size: 20px;
   font-weight: 500;
 
@@ -139,6 +146,13 @@
 
 .ngo-settings-remove-photo:not(:disabled):hover {
   color: #b42318;
+}
+
+.ngo-settings-photo-hint {
+  margin: 0;
+  color: #777777;
+  font-size: 12px;
+  text-align: center;
 }
 
 /* ================= VERTICAL DIVIDER ================= */
@@ -178,13 +192,13 @@
   line-height: 1.3;
 }
 
-/* Input and Textarea */
+/* ================= INPUT AND TEXTAREA ================= */
 
 .ngo-settings-field input,
 .ngo-settings-field textarea {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  box-sizing: border-box;
 
   padding: 9px 16px;
 
@@ -199,6 +213,11 @@
   font-weight: 400;
 
   outline: none;
+
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .ngo-settings-field input {
@@ -212,33 +231,57 @@
   line-height: 1.5;
 }
 
+/* ================= VIEW MODE ================= */
+
 .ngo-settings-field input:read-only,
 .ngo-settings-field textarea:read-only {
   cursor: default;
+  background: #ffffff;
 }
 
-.ngo-settings-field input:focus,
-.ngo-settings-field textarea:focus {
+.ngo-settings-field textarea:read-only {
+  resize: none;
+}
+
+/* ================= EDITING MODE ================= */
+
+.ngo-settings-card.editing
+.ngo-settings-field input:not(:read-only),
+
+.ngo-settings-card.editing
+.ngo-settings-field textarea:not(:read-only) {
   border-color: #3b7051;
+  background: #f7fbf7;
 }
 
-/* Matric Number and Phone */
+.ngo-settings-field input:not(:read-only):focus,
+.ngo-settings-field textarea:not(:read-only):focus {
+  border-color: #286843;
+  box-shadow: 0 0 0 3px rgba(59, 112, 81, 0.12);
+}
+
+/* ================= MATRIC NUMBER AND PHONE ================= */
 
 .ngo-settings-form-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 1fr);
   gap: 15px;
 }
 
-/* ================= EDIT BUTTON ================= */
+/* ================= FORM ACTIONS ================= */
 
 .ngo-settings-form-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
   margin-top: 25px;
 }
 
-.ngo-settings-edit-btn {
+.ngo-settings-edit-btn,
+.ngo-settings-save-btn,
+.ngo-settings-cancel-btn {
   min-width: 145px;
 
   padding: 9px 24px;
@@ -246,9 +289,7 @@
   border: none;
   border-radius: 30px;
 
-  background: #3b6c50;
-  color: #ffffff;
-
+  font-family: inherit;
   font-size: 21px;
   font-weight: 500;
 
@@ -256,16 +297,38 @@
   transition: background 0.2s ease;
 }
 
-.ngo-settings-edit-btn:not(:disabled):hover {
+/* Edit and Save Buttons */
+
+.ngo-settings-edit-btn,
+.ngo-settings-save-btn {
+  background: #3b6c50;
+  color: #ffffff;
+}
+
+.ngo-settings-edit-btn:not(:disabled):hover,
+.ngo-settings-save-btn:not(:disabled):hover {
   background: #2b563e;
 }
 
-/* Disabled Buttons */
+/* Cancel Button */
+
+.ngo-settings-cancel-btn {
+  background: #e4e4e4;
+  color: #333333;
+}
+
+.ngo-settings-cancel-btn:not(:disabled):hover {
+  background: #d4d4d4;
+}
+
+/* ================= DISABLED BUTTONS ================= */
 
 .ngo-settings-change-photo:disabled,
 .ngo-settings-remove-photo:disabled,
-.ngo-settings-edit-btn:disabled {
-  opacity: 1;
+.ngo-settings-edit-btn:disabled,
+.ngo-settings-save-btn:disabled,
+.ngo-settings-cancel-btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -281,6 +344,34 @@
   font-size: 15px;
   color: #b42318;
   text-align: center;
+}
+
+.ngo-settings-save-error {
+  margin: 0;
+  padding: 10px 14px;
+
+  border: 1px solid #f0c2bd;
+  border-radius: 10px;
+
+  background: #fff1f0;
+  color: #b42318;
+
+  font-size: 14px;
+}
+
+/* ================= SUCCESS MESSAGE ================= */
+
+.ngo-settings-success {
+  margin: 0;
+  padding: 10px 14px;
+
+  border: 1px solid #c0d9c3;
+  border-radius: 10px;
+
+  background: #eaf5eb;
+  color: #286843;
+
+  font-size: 14px;
 }
 
 /* ================= RESPONSIVE ================= */
@@ -312,8 +403,16 @@
 
   .ngo-settings-change-photo,
   .ngo-settings-remove-photo,
-  .ngo-settings-edit-btn {
+  .ngo-settings-edit-btn,
+  .ngo-settings-save-btn,
+  .ngo-settings-cancel-btn {
     font-size: 18px;
+  }
+
+  .ngo-settings-edit-btn,
+  .ngo-settings-save-btn,
+  .ngo-settings-cancel-btn {
+    min-width: 110px;
   }
 
 }
@@ -372,8 +471,17 @@
     font-size: 16px;
   }
 
-  .ngo-settings-edit-btn {
-    min-width: 110px;
+  .ngo-settings-field input,
+  .ngo-settings-field textarea {
+    font-size: 15px;
+  }
+
+  .ngo-settings-edit-btn,
+  .ngo-settings-save-btn,
+  .ngo-settings-cancel-btn {
+    min-width: 85px;
+    padding: 9px 18px;
+    font-size: 16px;
   }
 
 }

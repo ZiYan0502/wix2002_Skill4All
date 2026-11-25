@@ -1,4 +1,3 @@
-
 /* ================= PAGE LAYOUT ================= */
 
 .ngo-attendees-page {
@@ -50,9 +49,16 @@
   margin: 0 28px 14px;
 }
 
-/* Search */
+.ngo-attendees-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ================= SEARCH ================= */
 
 .ngo-attendees-search {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -88,9 +94,10 @@
   border-color: #397653;
 }
 
-/* Sort */
+/* ================= SORT ================= */
 
 .ngo-attendees-sort {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -115,9 +122,59 @@
   cursor: pointer;
 }
 
+/* ================= BATCH INVITATION ================= */
+
+.ngo-invite-selected-btn {
+  height: 36px;
+  padding: 0 18px;
+  border: 1px solid #155332;
+  border-radius: 20px;
+  background: #155332;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.ngo-invite-selected-btn:hover:not(:disabled) {
+  background: #246b45;
+}
+
+.ngo-invite-selected-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ================= INVITATION FEEDBACK ================= */
+
+.ngo-attendees-success {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 28px 16px;
+  padding: 12px 16px;
+  border: 1px solid #bad6bf;
+  border-radius: 12px;
+  background: #e2f1e4;
+  color: #155332;
+  font-size: 14px;
+}
+
+.ngo-attendees-success button {
+  border: none;
+  background: transparent;
+  color: #155332;
+  font-size: 22px;
+  cursor: pointer;
+}
+
 /* ================= TABLE CARD ================= */
 
 .ngo-attendees-table-card {
+  box-sizing: border-box;
   width: 100%;
   padding: 25px 28px;
   background: #ffffff;
@@ -125,6 +182,7 @@
 }
 
 .ngo-attendees-table-wrapper {
+  box-sizing: border-box;
   width: 100%;
   overflow-x: auto;
   border: 1px solid #dedede;
@@ -172,7 +230,7 @@
   background: #f6faf6;
 }
 
-/* Checkbox */
+/* ================= CHECKBOX ================= */
 
 .ngo-attendees-table td.ngo-volunteer-checkbox {
   width: 42px;
@@ -186,6 +244,10 @@
   height: 15px;
   accent-color: #286843;
   cursor: pointer;
+}
+
+.ngo-volunteer-checkbox input:disabled {
+  cursor: not-allowed;
 }
 
 /* ================= VOLUNTEER PROFILE ================= */
@@ -257,7 +319,7 @@
 }
 
 .ngo-volunteer-invite-btn:disabled {
-  opacity: 1;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -311,6 +373,28 @@
     font-size: 14px;
   }
 
+  .ngo-attendees-toolbar {
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+
+  .ngo-attendees-success {
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+
+}
+
+@media (max-width: 900px) {
+
+  .ngo-attendees-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .ngo-attendees-toolbar-right {
+    margin-left: auto;
+  }
+
 }
 
 @media (max-width: 700px) {
@@ -341,8 +425,16 @@
     width: 100%;
   }
 
-  .ngo-attendees-sort {
-    margin-left: auto;
+  .ngo-attendees-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .ngo-invite-selected-btn {
+    font-size: 13px;
+    padding: 0 12px;
   }
 
   .ngo-attendees-table-card {
@@ -352,6 +444,10 @@
 
   .ngo-attendees-table-wrapper {
     border-radius: 12px;
+  }
+
+  .ngo-attendees-success {
+    margin: 0 0 14px;
   }
 
 }
