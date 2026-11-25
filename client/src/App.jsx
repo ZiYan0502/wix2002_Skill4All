@@ -5,6 +5,9 @@ import StudentDashboard from './pages/StudentDashboard/StudentDashboard';
 import StudentProgrammes from './pages/StudentDashboard/StudentProgrammes';
 import StudentFriends from './pages/StudentDashboard/StudentFriends';
 import StudentSettings from './pages/StudentDashboard/StudentSettings';
+import NgoProgrammes from './pages/NgoDashboard/NgoProgrammes';
+import NgoAttendees from './pages/NgoDashboard/NgoAttendees';
+import NgoSettings from './pages/NgoDashboard/NgoSettings';
 
 export default function App() {
   return (
@@ -17,6 +20,9 @@ export default function App() {
         <Route path="/student-friends" element={<StudentFriends />} />
         <Route path="/student-settings" element={<StudentSettings />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="/ngo-programmes" element={<NgoProgrammes />} />
+        <Route path="/ngo-attendees" element={<NgoAttendees />} />
+        <Route path="/ngo-settings" element={<NgoSettings />} />
       </Routes>
     </BrowserRouter>
   );

@@ -31,6 +31,11 @@ if (!dashboardData) {
   const currentPastProgrammes = currentData.records;
   const currentHours = currentData.hoursByMonth;
 
+  const maxHours = Math.max(
+  20,
+  ...(currentHours || []).map((item) => item.hours ?? 0)
+);
+
   const filteredProgrammes = (currentPastProgrammes || [])
   .filter((programme) =>
     programme.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -73,23 +78,38 @@ if (!dashboardData) {
                   </div>
                 </div>
               </div>
+              
+              <div className={`student-ongoing-details ${
+                !currentData.ongoingProgramme ? 'student-no-programme' : ''
+                }`}>
 
-              <div className={`student-ongoing-details ${isLearning ? 'student-no-programme' : ''}`}>
-                {isLearning ? (
+                {!currentData.ongoingProgramme ? (
                   <>
                     <div className="student-no-programme-avatar" aria-hidden="true">
                       <span className="student-person-head"></span>
                       <span className="student-person-body"></span>
                     </div>
                     <div className="student-ongoing-info">
-                      <h3>You haven’t joined any classes</h3>
-                      <p>Explore available modules to get started</p>
+                      <h3>
+                        {isLearning
+                        ? 'You haven’t joined any classes'
+                        : 'You haven’t joined any volunteer programmes'}
+                        </h3>
+                        
+                        <p>
+                          {isLearning
+                          ? 'Explore available modules to get started'
+                          : 'Explore available events to get started'}
+                          </p>
+
                     </div>
                     <button type="button" className="student-more-btn" onClick={() => handleQuickAction('Browse Learning Modules')}>More <span className="student-more-chevron"></span></button>
                   </>
                 ) : (
                   <>
-                    <div className="student-ongoing-avatar">U</div>
+                    <div className="student-ongoing-avatar">
+                      {currentData.organization?.charAt(0).toUpperCase() || '?'}
+                      </div>
                     <div className="student-ongoing-info">
                       <h3>{currentData.ongoingProgramme}</h3>
                       <p>{currentData.organization}</p>
@@ -107,7 +127,7 @@ if (!dashboardData) {
                   <div className="student-hours-column" key={item.month}>
                     <span className="student-hours-value">{item.hours}</span>
                     <div className="student-hours-bar-wrapper">
-                      <div className={`student-hours-bar bar-${index + 1}`} style={{ height: `${(item.hours / 20) * 100}%` }} />
+                      <div className={`student-hours-bar bar-${index + 1}`} style={{ height: `${((item.hours ?? 0) / maxHours) * 100}%` }} />
                     </div>
                     <small>{item.month}</small>
                   </div>
@@ -142,7 +162,12 @@ if (!dashboardData) {
                     </div>
                     <div className="student-past-info">
                       <h3>{programme.name}</h3>
-                      <p><span className="student-org-avatar">S</span>{programme.organization}</p>
+                      <p>
+                        <span className="student-org-avatar">
+                          {programme.organization?.charAt(0).toUpperCase() || '?'}
+                          </span>
+                          {programme.organization}
+                      </p>
                     </div>
                   </div>
                 )) : <p className="student-no-results">No programmes found.</p>}

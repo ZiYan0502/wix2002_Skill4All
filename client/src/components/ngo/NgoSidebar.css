@@ -1,0 +1,174 @@
+/* =====================================
+   SIDEBAR
+===================================== */
+
+.ngo-sidebar {
+  width: 76px;
+  min-width: 76px;
+  height: 100vh;
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  padding: 12px 8px;
+  box-sizing: border-box;
+
+  background: #ffffff;
+  border-right: 1px solid #dce3dd;
+  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.08);
+
+  z-index: 10;
+}
+
+/* =====================================
+   LOGO
+===================================== */
+
+.ngo-sidebar-logo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  margin-bottom: 35px;
+}
+
+.ngo-logo-image {
+  width: 75px;
+  height: 75px;
+  object-fit: contain;
+  display: block;
+}
+
+.ngo-sidebar-logo > span {
+  display: none;
+}
+
+/* =====================================
+   SIDEBAR MENU
+===================================== */
+
+.ngo-sidebar-menu {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+
+.ngo-menu-btn {
+  position: relative;
+
+  width: 44px;
+  height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+
+  background: transparent;
+  color: #222222;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.ngo-menu-btn > span:last-child {
+  display: none;
+}
+
+.ngo-menu-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Hover */
+
+.ngo-menu-btn:hover:not(:disabled) {
+  background: #edf5ee;
+}
+
+/* Active Menu */
+
+.ngo-menu-btn.active {
+  background: #b9ddc4;
+  color: #155b35;
+}
+
+/* Active Indicator */
+
+.ngo-menu-btn.active::before {
+  content: '';
+  position: absolute;
+
+  left: -15px;
+  top: 5px;
+
+  width: 4px;
+  height: 34px;
+
+  border-radius: 5px;
+  background: #286b49;
+}
+
+/* Disabled Menu */
+
+.ngo-menu-btn:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   LOGOUT
+===================================== */
+
+.ngo-sidebar-bottom {
+  width: 100%;
+  margin-top: auto;
+
+  display: flex;
+  justify-content: center;
+  padding-bottom: 8px;
+}
+
+.ngo-logout-btn {
+  color: #111111;
+}
+
+.ngo-logout-btn:hover {
+  background: #fff0ee;
+  color: #c64c43;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 700px) {
+  .ngo-sidebar {
+    width: 65px;
+    min-width: 65px;
+    padding: 12px 6px;
+  }
+
+  .ngo-menu-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ngo-sidebar-menu {
+    gap: 24px;
+  }
+}

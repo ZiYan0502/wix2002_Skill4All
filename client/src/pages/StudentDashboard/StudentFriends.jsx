@@ -1,23 +1,38 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { getStudentFriends } from '../../services/friendService';
 import StudentSidebar from '../../components/student/StudentSidebar';
 import StudentNavbar from '../../components/student/StudentNavbar';
 import './StudentFriends.css';
-
-const mockFriends = [
-  { id: 1, name: 'Alex Tan', email: 'alex@siswa.um.edu.my', hours: 12, badges: 5 },
-  { id: 2, name: 'Sarah Lee', email: 'sarah@siswa.um.edu.my', hours: 10, badges: 4 },
-  { id: 3, name: 'Jason Lim', email: 'jason@siswa.um.edu.my', hours: 8, badges: 3 },
-  { id: 4, name: 'Emily Wong', email: 'emily@siswa.um.edu.my', hours: 8, badges: 3 },
-  { id: 5, name: 'Daniel Tan', email: 'daniel@siswa.um.edu.my', hours: 7, badges: 2 },
-];
 
 export default function StudentFriends() {
   const [activePage, setActivePage] = useState('Friends');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('name');
+  const [friends, setFriends] = useState([]);
 
-  const filteredFriends = mockFriends
+  // Invitation Modal States
+  const [showInvitation, setShowInvitation] = useState(false);
+  const [selectedFriend, setSelectedFriend] = useState(null);
+  const [selectedEvents, setSelectedEvents] = useState([]);
+  const [shortNote, setShortNote] = useState('Join me for this events');
+
+  // Fetch Friends Data
+  useEffect(() => {
+    const fetchFriends = async () => {
+      try {
+        const data = await getStudentFriends();
+        setFriends(data);
+      } catch (error) {
+        console.error('Failed to load friends:', error);
+      }
+    };
+
+    fetchFriends();
+  }, []);
+
+  // Search and Sort Friends
+  const filteredFriends = friends
     .filter((friend) =>
       `${friend.name} ${friend.email}`
         .toLowerCase()
@@ -27,26 +42,68 @@ export default function StudentFriends() {
       if (sortBy === 'name') {
         return a.name.localeCompare(b.name);
       }
+
       if (sortBy === 'hours') {
         return b.hours - a.hours;
       }
+
       return 0;
     });
 
+  // Open Invitation Modal
+  const handleSendInvitation = (friend) => {
+    setSelectedFriend(friend);
+    setSelectedEvents([]);
+    setShortNote('Join me for this events');
+    setShowInvitation(true);
+  };
+
+  // Remove Selected Event
+  const handleRemoveEvent = (event) => {
+    setSelectedEvents((previousEvents) =>
+      previousEvents.filter((item) => item !== event)
+    );
+  };
+
+  // Close Invitation Modal
+  const handleCloseInvitation = () => {
+    setShowInvitation(false);
+    setSelectedFriend(null);
+    setSelectedEvents([]);
+    setShortNote('Join me for this events');
+  };
+
+  // Submit Invitation
+  const handleSubmitInvitation = () => {
+    // Backend invitation API will be connected later.
+    console.log('Invitation details:', {
+      recipient: selectedFriend,
+      events: selectedEvents,
+      note: shortNote,
+    });
+  };
+
   return (
     <div className="student-friends-page">
+
       <StudentSidebar
         activePage={activePage}
         onNavigate={setActivePage}
       />
 
       <main className="student-friends-main">
+
         <StudentNavbar username="Jia Yen" />
 
         <div className="student-friends-content">
-          <h1>Friends & Peers</h1>
 
+          <div className="student-friends-header">
+            <h1>Friends & Peers</h1>
+          </div>
+
+          {/* Find Friends */}
           <section className="student-find-friends">
+
             <h2>Find Friends</h2>
 
             <input
@@ -63,43 +120,181 @@ export default function StudentFriends() {
               <option value="name">Sort by name</option>
               <option value="hours">Sort by hours</option>
             </select>
+
           </section>
 
+          {/* My Friends */}
           <section className="student-my-friends">
+
             <h2>My Friends</h2>
 
             <div className="student-friends-list">
+
               {filteredFriends.length > 0 ? (
                 filteredFriends.map((friend) => (
-                  <div className="student-friend-card" key={friend.id}>
+
+                  <div
+                    className="student-friend-card"
+                    key={friend.id}
+                  >
+
                     <div className="student-friend-profile">
-                      <div className="student-friend-avatar">👤</div>
-                      <div>
+
+                      <div className="student-friend-avatar">
+                        👤
+                      </div>
+
+                      <div className="student-friend-info">
                         <h3>{friend.name}</h3>
                         <p>{friend.email}</p>
                       </div>
+
                     </div>
 
                     <div className="student-friend-stats">
-                      <strong>{friend.hours} Volunteer Hours</strong>
-                      <span>{friend.badges} badges</span>
+
+                      <strong>
+                        {friend.hours} Volunteer Hours
+                      </strong>
+
+                      <span>
+                        {friend.badges} badges
+                      </span>
+
                     </div>
 
                     <button
                       type="button"
                       className="student-send-invitation-btn"
+                      onClick={() => handleSendInvitation(friend)}
                     >
                       Send invitation
                     </button>
+
                   </div>
+
                 ))
               ) : (
-                <p>No friends found.</p>
+                <p className="student-no-friends">
+                  No friends found.
+                </p>
               )}
+
             </div>
+
           </section>
+
         </div>
+
+        {/* Send Invitation Modal */}
+        {showInvitation && selectedFriend && (
+
+          <div className="invitation-overlay">
+
+            <div className="invitation-modal">
+
+              <h1>Send Invitation</h1>
+
+              {/* Recipient Information */}
+              <div className="invitation-recipient">
+
+                <div className="invitation-avatar">
+                  👤
+                </div>
+
+                <div className="invitation-recipient-info">
+                  <h2>
+                    Recipient : {selectedFriend.name}
+                  </h2>
+
+                  <p>
+                    Email: {selectedFriend.email}
+                  </p>
+                </div>
+
+              </div>
+
+              {/* Select Events */}
+              <div className="invitation-section">
+
+                <label>Select Events</label>
+
+                <select disabled value="">
+                  <option value="">
+                    Select an event
+                  </option>
+                </select>
+
+              </div>
+
+              {/* Selected Events */}
+              <div className="invitation-section invitation-selected">
+
+                <label>Selected</label>
+
+                {selectedEvents.map((event) => (
+
+                  <div
+                    className="selected-event"
+                    key={event}
+                  >
+                    <span>{event}</span>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveEvent(event)}
+                    >
+                      ×
+                    </button>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+              {/* Short Note */}
+              <div className="invitation-section invitation-note">
+
+                <label>Short Note (Optional)</label>
+
+                <textarea
+                  value={shortNote}
+                  onChange={(e) => setShortNote(e.target.value)}
+                />
+
+              </div>
+
+              {/* Modal Buttons */}
+              <div className="invitation-actions">
+
+                <button
+                  type="button"
+                  className="invitation-cancel-btn"
+                  onClick={handleCloseInvitation}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  className="invitation-submit-btn"
+                  onClick={handleSubmitInvitation}
+                  disabled={selectedEvents.length === 0}
+                >
+                  Send Invite
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        )}
+
       </main>
+
     </div>
   );
 }

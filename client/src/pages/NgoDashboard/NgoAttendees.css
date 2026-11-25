@@ -1,0 +1,357 @@
+
+/* ================= PAGE LAYOUT ================= */
+
+.ngo-attendees-page {
+  display: flex;
+  min-height: 100vh;
+  background: #eff5ed;
+}
+
+.ngo-attendees-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ngo-attendees-content {
+  padding: 36px 44px;
+}
+
+/* ================= PAGE HEADING ================= */
+
+.ngo-attendees-heading {
+  margin: 0 18px 36px;
+}
+
+.ngo-attendees-heading h1 {
+  font-size: 36px;
+  font-weight: 750;
+  color: #111111;
+  margin: 0 0 8px;
+  line-height: 1.2;
+}
+
+.ngo-attendees-heading p {
+  font-size: 19px;
+  font-weight: 400;
+  color: #333333;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ================= TOOLBAR ================= */
+
+.ngo-attendees-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 0 28px 14px;
+}
+
+/* Search */
+
+.ngo-attendees-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 230px;
+  height: 36px;
+  padding: 0 10px 0 14px;
+  border: 1px solid #a1a1a1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #555555;
+}
+
+.ngo-attendees-search input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: #333333;
+}
+
+.ngo-attendees-search input::placeholder {
+  color: #999999;
+}
+
+.ngo-attendees-search svg {
+  flex-shrink: 0;
+}
+
+.ngo-attendees-search:focus-within {
+  border-color: #397653;
+}
+
+/* Sort */
+
+.ngo-attendees-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #555555;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #222222;
+}
+
+.ngo-attendees-sort svg {
+  flex-shrink: 0;
+}
+
+.ngo-attendees-sort select {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #333333;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* ================= TABLE CARD ================= */
+
+.ngo-attendees-table-card {
+  width: 100%;
+  padding: 25px 28px;
+  background: #ffffff;
+  border-radius: 22px;
+}
+
+.ngo-attendees-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #dedede;
+  border-radius: 22px;
+}
+
+.ngo-attendees-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+/* ================= TABLE HEADER ================= */
+
+.ngo-attendees-table thead {
+  background: #d8d8d8;
+}
+
+.ngo-attendees-table th {
+  padding: 16px 14px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #111111;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ================= TABLE BODY ================= */
+
+.ngo-attendees-table td {
+  padding: 10px 14px;
+  font-size: 16px;
+  font-weight: 400;
+  color: #333333;
+  border-bottom: 1px solid #d8d8d8;
+  vertical-align: middle;
+}
+
+.ngo-attendees-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ngo-attendees-table tbody tr:hover {
+  background: #f6faf6;
+}
+
+/* Checkbox */
+
+.ngo-attendees-table td.ngo-volunteer-checkbox {
+  width: 42px;
+  padding-left: 22px;
+  padding-right: 4px;
+  text-align: center;
+}
+
+.ngo-volunteer-checkbox input {
+  width: 15px;
+  height: 15px;
+  accent-color: #286843;
+  cursor: pointer;
+}
+
+/* ================= VOLUNTEER PROFILE ================= */
+
+.ngo-volunteer-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 145px;
+  white-space: nowrap;
+}
+
+.ngo-volunteer-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid #b8d0bd;
+  border-radius: 50%;
+  background: #e0eee2;
+  color: #326746;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ngo-volunteer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ================= CONTACT AND HOURS ================= */
+
+.ngo-volunteer-contact {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ngo-volunteer-hours {
+  text-align: center;
+  width: 15%;
+}
+
+/* ================= ACTION BUTTON ================= */
+
+.ngo-volunteer-actions {
+  text-align: center;
+  width: 25%;
+}
+
+.ngo-volunteer-invite-btn {
+  padding: 7px 15px;
+  border: 1.5px solid #175f38;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #175f38;
+  font-size: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.ngo-volunteer-invite-btn:not(:disabled):hover {
+  background: #e5f1e7;
+}
+
+.ngo-volunteer-invite-btn:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* ================= PAGE STATES ================= */
+
+.ngo-attendees-message {
+  padding: 30px 15px;
+  text-align: center;
+  font-size: 14px;
+  color: #777777;
+}
+
+.ngo-attendees-error {
+  padding: 30px 15px;
+  text-align: center;
+  font-size: 14px;
+  color: #b42318;
+}
+
+.ngo-attendees-table td.ngo-attendees-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: #777777;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 1100px) {
+
+  .ngo-attendees-content {
+    padding: 28px 26px;
+  }
+
+  .ngo-attendees-heading h1 {
+    font-size: 30px;
+  }
+
+  .ngo-attendees-heading p {
+    font-size: 16px;
+  }
+
+  .ngo-attendees-table-card {
+    padding: 20px;
+  }
+
+  .ngo-attendees-table td {
+    font-size: 14px;
+  }
+
+  .ngo-volunteer-invite-btn {
+    font-size: 14px;
+  }
+
+}
+
+@media (max-width: 700px) {
+
+  .ngo-attendees-content {
+    padding: 24px 14px;
+  }
+
+  .ngo-attendees-heading {
+    margin: 0 0 24px;
+  }
+
+  .ngo-attendees-heading h1 {
+    font-size: 25px;
+  }
+
+  .ngo-attendees-heading p {
+    font-size: 14px;
+  }
+
+  .ngo-attendees-toolbar {
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+    gap: 10px;
+  }
+
+  .ngo-attendees-search {
+    width: 100%;
+  }
+
+  .ngo-attendees-sort {
+    margin-left: auto;
+  }
+
+  .ngo-attendees-table-card {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .ngo-attendees-table-wrapper {
+    border-radius: 12px;
+  }
+
+}

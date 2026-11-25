@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import StudentSidebar from '../../components/student/StudentSidebar';
 import StudentNavbar from '../../components/student/StudentNavbar';
 import './StudentSettings.css';
@@ -7,6 +7,8 @@ import './StudentSettings.css';
 export default function StudentSettings() {
   const [activePage, setActivePage] = useState('Settings');
   const [isEditing, setIsEditing] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const photoInputRef = useRef(null);
 
   const [profile, setProfile] = useState({
     fullName: 'Jia Yen',
@@ -26,6 +28,30 @@ export default function StudentSettings() {
       [name]: value,
     }));
   };
+
+  const handlePhotoChange = (e) => {
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  const allowedTypes = ['image/jpeg', 'image/png'];
+
+  if (!allowedTypes.includes(file.type)) {
+    alert('Please upload a JPG, JPEG or PNG image.');
+    e.target.value = '';
+    return;
+  }
+
+  setProfilePhoto(URL.createObjectURL(file));
+};
+
+const handleRemovePhoto = () => {
+  setProfilePhoto(null);
+
+  if (photoInputRef.current) {
+    photoInputRef.current.value = '';
+  }
+};
 
   const handleEdit = () => {
     setOriginalProfile(profile);
@@ -54,20 +80,41 @@ export default function StudentSettings() {
 
         <div className="student-settings-content">
           <div className="student-settings-card">
-
+            
             <section className="student-settings-photo">
               <div className="student-settings-avatar">
-                {profile.fullName.charAt(0).toUpperCase()}
-              </div>
+                {profilePhoto ? (
+                  <img src={profilePhoto} alt="Profile" />
+                ) : (
+                  profile.fullName.charAt(0).toUpperCase()
+                   )}
+                   </div>
+                   
+                   <input
+                   type="file"
+                   accept=".jpg,.jpeg,.png"
+                   ref={photoInputRef}
+                   onChange={handlePhotoChange}
+                   hidden
+                   />
+                   
+                   <button
+                   type="button"
+                   className="student-change-photo"
+                   onClick={() => photoInputRef.current.click()}
+                   >
+                    Change Photo
+                    </button>
+                    
+                    <button
+                    type="button"
+                    className="student-remove-photo"
+                    onClick={handleRemovePhoto}
+                    >
+                      Remove
+                      </button>
+             </section>
 
-              <button type="button" className="student-change-photo">
-                Change Photo
-              </button>
-
-              <button type="button" className="student-remove-photo">
-                Remove
-              </button>
-            </section>
 
             <section className="student-settings-form">
               <div className="student-settings-field">
