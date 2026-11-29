@@ -1,0 +1,48 @@
+
+export const mockStudentHours = [
+  {
+    id: 1,
+    name: "Gotong-Royong",
+    category: "Volunteer",
+    organizer: "Sukarelawan UM",
+    date: "12 Nov 2026",
+    hours: 4,
+    status: "Verified",
+  },
+  {
+    id: 2,
+    name: "Blood Donation",
+    category: "Volunteer",
+    organizer: "Sukarelawan UM",
+    date: "21 Nov 2026",
+    hours: 3,
+    status: "Verified",
+  },
+  {
+    id: 3,
+    name: "Campus Cleanup",
+    category: "Volunteer",
+    organizer: "Sukarelawan UM",
+    date: "12 Nov 2026",
+    hours: 3,
+    status: "Verified",
+  },
+  {
+    id: 4,
+    name: "First Aid Training",
+    category: "Learning",
+    organizer: "St. John Ambulance",
+    date: "12 Nov 2026",
+    hours: 4,
+    status: "Verified",
+  },
+  {
+    id: 5,
+    name: "BIM Class 1",
+    category: "Learning",
+    organizer: "LEO Club",
+    date: "12 Nov 2026",
+    hours: 6,
+    status: "Verified",
+  },
+];
