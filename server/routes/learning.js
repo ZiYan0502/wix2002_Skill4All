@@ -115,7 +115,7 @@ router.post('/volunteering/completions', authenticate, async (req, res) => {
   if (!opportunityId) return badRequest(res, 'opportunityId is required.');
   const { data, error } = await db.from('volunteer_completions').insert({ user_id: req.user.id, opportunity_id: opportunityId, hours, status: 'PENDING' }).select().single();
   if (error) return res.status(400).json({ error: error.message });
-  res.status(201).json({ data, message: 'Volunteer completion submitted for approval.' });
+  res.status(201).json({ data, message: 'Volunteer completion is pending approval.' });
 });
 
 // POST /volunteering/completions/:completionId/approve — NGO admins verify hours.
