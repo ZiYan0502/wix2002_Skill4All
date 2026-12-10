@@ -35,7 +35,14 @@ if (!dashboardData) {
     ? dashboardData.learning
     : dashboardData.volunteer;
 
-  const currentPastProgrammes = currentData.records;
+  const currentPastProgrammes = (currentData.records || []).filter(
+  (programme) => {
+    const status = (programme.status || '').trim().toLowerCase();
+
+    return status === 'completed' || status === 'done';
+  }
+);
+
   const currentHours = currentData.hoursByMonth;
 
   const maxHours = Math.max(

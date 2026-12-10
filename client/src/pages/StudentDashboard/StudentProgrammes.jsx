@@ -1,8 +1,12 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 import { getStudentProfile } from '../../services/studentService';
-import { getStudentProgrammes } from '../../services/studentProgrammeService';
+
+import {
+  getStudentProgrammes,
+  joinStudentProgramme
+} from '../../services/studentProgrammeService';
 
 import StudentSidebar from '../../components/student/StudentSidebar';
 import StudentNavbar from '../../components/student/StudentNavbar';
@@ -25,6 +29,15 @@ export default function StudentProgrammes() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // ================= JOINING STATE =================
+
+  const [isJoining, setIsJoining] = useState(false);
+  const [joinError, setJoinError] = useState('');
+  const [joinSuccess, setJoinSuccess] = useState('');
+  const [joinedEventIds, setJoinedEventIds] = useState([]);
+
+  const joiningRef = useRef(false);
 
   // ================= FETCH DATA =================
 
@@ -52,6 +65,7 @@ export default function StudentProgrammes() {
         setError('');
 
         const data = await getStudentProgrammes();
+        console.log('Programme API Data:', data);
 
         if (mounted) {
           setEvents(Array.isArray(data) ? data : []);
@@ -81,6 +95,104 @@ export default function StudentProgrammes() {
     };
   }, []);
 
+  // ================= OPEN EVENT DETAILS =================
+
+  const handleViewEvent = (event) => {
+    setJoinError('');
+    setJoinSuccess('');
+    setSelectedEvent(event);
+  };
+
+  // ================= CLOSE EVENT DETAILS =================
+
+  const handleCloseEvent = () => {
+    if (joiningRef.current) return;
+
+    setSelectedEvent(null);
+    setJoinError('');
+    setJoinSuccess('');
+  };
+
+  // ================= JOIN EVENT =================
+
+  const handleJoinEvent = async (event) => {
+    if (!event || joiningRef.current) return;
+
+    if (event.id == null) {
+      setJoinError('Invalid event ID.');
+      return;
+    }
+
+    if (joinedEventIds.includes(event.id)) {
+      setJoinError('You have already joined this event.');
+      return;
+    }
+
+    const isFull =
+      event.joinedCount != null &&
+      event.slots != null &&
+      Number(event.joinedCount) >= Number(event.slots);
+
+    if (isFull) {
+      setJoinError('This event is already full.');
+      return;
+    }
+
+    joiningRef.current = true;
+    setIsJoining(true);
+    setJoinError('');
+    setJoinSuccess('');
+
+    try {
+      await joinStudentProgramme(event.id);
+
+      setJoinedEventIds((previous) =>
+        previous.includes(event.id)
+          ? previous
+          : [...previous, event.id]
+      );
+
+      setJoinSuccess('Successfully joined the event!');
+
+      // Refresh event data after successful joining
+      try {
+        const updatedEvents = await getStudentProgrammes();
+
+        if (Array.isArray(updatedEvents)) {
+          setEvents(updatedEvents);
+
+          const updatedEvent = updatedEvents.find(
+            (item) => item.id === event.id
+          );
+
+          if (updatedEvent) {
+            setSelectedEvent(updatedEvent);
+          }
+        }
+      } catch (refreshError) {
+        console.error(
+          'Joined successfully, but failed to refresh events:',
+          refreshError
+        );
+
+        setJoinSuccess(
+          'Successfully joined! Refresh the page to update event details.'
+        );
+      }
+
+    } catch (error) {
+      console.error('Failed to join event:', error);
+
+      setJoinError(
+        error.message || 'Unable to join this event.'
+      );
+
+    } finally {
+      joiningRef.current = false;
+      setIsJoining(false);
+    }
+  };
+
   // ================= FILTER AND SORT =================
 
   const filteredEvents = events
@@ -90,7 +202,7 @@ export default function StudentProgrammes() {
         event.category === activeCategory;
 
       const matchesSearch =
-        `${event.name} ${event.ngoName}`
+        `${event.name || ''} ${event.ngoName || ''}`
           .toLowerCase()
           .includes(searchTerm.toLowerCase());
 
@@ -98,11 +210,11 @@ export default function StudentProgrammes() {
     })
     .sort((a, b) => {
       if (sortBy === 'name') {
-        return a.name.localeCompare(b.name);
+        return (a.name || '').localeCompare(b.name || '');
       }
 
       if (sortBy === 'hours') {
-        return b.hours - a.hours;
+        return (b.hours ?? 0) - (a.hours ?? 0);
       }
 
       return 0;
@@ -121,20 +233,18 @@ export default function StudentProgrammes() {
       />
 
       <main className="student-programmes-main">
-        
+
         <StudentNavbar
-        username={profile?.username}
-        title="Browse Events"
+          username={profile?.username}
+          title="Browse Events"
         />
 
         <div className="student-programmes-content">
 
-          {/* Page Header */}
           <div className="student-programmes-header">
             <h1>Browse Events</h1>
           </div>
 
-          {/* Filter and Search */}
           <section className="student-programmes-toolbar">
 
             <div className="student-programmes-categories">
@@ -177,7 +287,6 @@ export default function StudentProgrammes() {
 
           </section>
 
-          {/* Event Cards */}
           <section className="student-events-grid">
 
             {loading ? (
@@ -198,7 +307,7 @@ export default function StudentProgrammes() {
                 <StudentEventCard
                   key={event.id}
                   event={event}
-                  onView={setSelectedEvent}
+                  onView={handleViewEvent}
                 />
               ))
 
@@ -216,11 +325,18 @@ export default function StudentProgrammes() {
 
         </div>
 
-      {/* Event Details Modal */}
-      <StudentEventDetails
-      event={selectedEvent}
-      onClose={() => setSelectedEvent(null)}
-      />
+        <StudentEventDetails
+          event={selectedEvent}
+          onClose={handleCloseEvent}
+          onJoin={handleJoinEvent}
+          isJoining={isJoining}
+          isJoined={
+            joinedEventIds.includes(selectedEvent?.id)
+          }
+          joinError={joinError}
+          joinSuccess={joinSuccess}
+        />
+
       </main>
 
     </div>

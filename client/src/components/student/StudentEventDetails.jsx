@@ -1,11 +1,24 @@
+
 import React from 'react';
 import './StudentEventDetails.css';
 
 export default function StudentEventDetails({
   event,
   onClose,
+  onJoin,
+  isJoining = false,
+  isJoined = false,
+  joinError = '',
+  joinSuccess = '',
 }) {
   if (!event) return null;
+
+  // ================= CHECK AVAILABLE SLOTS =================
+
+  const isFull =
+    event.joinedCount != null &&
+    event.slots != null &&
+    Number(event.joinedCount) >= Number(event.slots);
 
   return (
     <div className="event-details-overlay">
@@ -26,6 +39,7 @@ export default function StudentEventDetails({
             type="button"
             className="event-details-close"
             onClick={onClose}
+            disabled={isJoining}
             aria-label="Close event details"
           >
             ×
@@ -66,7 +80,9 @@ export default function StudentEventDetails({
           </span>
 
           <span className="event-details-hours">
-            +{event.hours} Hours
+            {event.hours != null
+              ? `+${event.hours} Hours`
+              : 'Hours unavailable'}
           </span>
         </div>
 
@@ -98,7 +114,8 @@ export default function StudentEventDetails({
             <span>👥</span>
             <span>
               Slots: {
-                event.joinedCount != null
+                event.joinedCount != null &&
+                event.slots != null
                   ? `${event.joinedCount}/${event.slots} Joined`
                   : event.slots ?? 'Not available'
               }
@@ -116,23 +133,58 @@ export default function StudentEventDetails({
           </p>
         </div>
 
+        {/* Success Message */}
+        {joinSuccess && (
+          <div
+            className="event-details-success"
+            role="status"
+          >
+            {joinSuccess}
+          </div>
+        )}
+
+        {/* Error Message */}
+        {joinError && (
+          <div
+            className="event-details-error"
+            role="alert"
+          >
+            {joinError}
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="event-details-actions">
+
           <button
             type="button"
             className="event-details-cancel"
             onClick={onClose}
+            disabled={isJoining}
           >
-            Cancel
+            {isJoined ? 'Close' : 'Cancel'}
           </button>
 
           <button
             type="button"
             className="event-details-join"
-            disabled
+            onClick={() => onJoin(event)}
+            disabled={
+              isJoining ||
+              isJoined ||
+              isFull ||
+              typeof onJoin !== 'function'
+            }
           >
-            Confirm & Join
+            {isJoining
+              ? 'Joining...'
+              : isJoined
+                ? 'Joined'
+                : isFull
+                  ? 'Event Full'
+                  : 'Confirm & Join'}
           </button>
+
         </div>
 
       </div>

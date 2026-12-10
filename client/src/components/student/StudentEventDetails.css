@@ -52,6 +52,11 @@
   cursor: pointer;
 }
 
+.event-details-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Cover Image */
 
 .event-details-cover {
@@ -167,6 +172,34 @@
   overflow-wrap: anywhere;
 }
 
+/* Success Message */
+
+.event-details-success {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid #b5d5bc;
+  border-radius: 10px;
+  background: #edf7ee;
+  color: #286843;
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Error Message */
+
+.event-details-error {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid #efc5c5;
+  border-radius: 10px;
+  background: #fff1f1;
+  color: #b42318;
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* Action Buttons */
 
 .event-details-actions {
@@ -184,6 +217,7 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+  transition: background 0.2s ease;
 }
 
 .event-details-cancel {
@@ -191,7 +225,7 @@
   color: #111;
 }
 
-.event-details-cancel:hover {
+.event-details-cancel:not(:disabled):hover {
   background: #cccccc;
 }
 
@@ -205,7 +239,13 @@
 }
 
 .event-details-join:disabled {
-  opacity: 0.65;
+  background: #bcbcbc;
+  color: #ffffff;
+  cursor: not-allowed;
+}
+
+.event-details-cancel:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
