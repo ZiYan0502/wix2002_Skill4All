@@ -4,7 +4,6 @@ import NgoSidebar from "../../components/ngo/NgoSidebar";
 import NgoNavbar from "../../components/ngo/NgoNavbar";
 import NgoInviteEvent from "../../components/ngo/NgoInviteEvent";
 
-import { USE_MOCK_DATA } from "../../services/config";
 
 import {
   getNgoVolunteers,
@@ -206,7 +205,7 @@ export default function NgoAttendees() {
     if (result.sentCount > 0) {
 
       message =
-        `${result.sentCount} mock invitation(s) created successfully.`;
+  `${result.sentCount} invitation(s) created successfully.`;
 
     }
 
@@ -230,7 +229,7 @@ export default function NgoAttendees() {
   };
 
   const actionsDisabled =
-    !USE_MOCK_DATA || loading || Boolean(error);
+  loading || Boolean(error);
 
   return (
     <div className="ngo-attendees-page">
