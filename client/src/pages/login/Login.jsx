@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Lock, Mail, User } from 'lucide-react';
 import { login, register } from '../../services/authService';
 import './Login.css';
 
@@ -91,12 +92,12 @@ export default function Login() {
               >
                 {!isStudentLogin && (
                   <div className="input-group">
-                    <span className="input-icon" aria-hidden="true">Name</span>
+                    <User className="input-icon" size={18} aria-hidden="true" />
                     <input type="text" name="name" placeholder="Full Name" required />
                   </div>
                 )}
                 <div className="input-group">
-                  <span className="input-icon" aria-hidden="true">@</span>
+                  <Mail className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="email"
                     name="email"
@@ -106,7 +107,7 @@ export default function Login() {
                   />
                 </div>
                 <div className="input-group">
-                  <span className="input-icon" aria-hidden="true">*</span>
+                  <Lock className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="password"
                     name="password"
@@ -154,12 +155,12 @@ export default function Login() {
               >
                 {!isNgoLogin && (
                   <div className="input-group">
-                    <span className="input-icon" aria-hidden="true">Org</span>
+                    <User className="input-icon" size={18} aria-hidden="true" />
                     <input type="text" name="name" placeholder="Organization Name" required />
                   </div>
                 )}
                 <div className="input-group ngo-input">
-                  <span className="input-icon" aria-hidden="true">@</span>
+                  <Mail className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="email"
                     name="email"
@@ -169,7 +170,7 @@ export default function Login() {
                   />
                 </div>
                 <div className="input-group ngo-input">
-                  <span className="input-icon" aria-hidden="true">*</span>
+                  <Lock className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="password"
                     name="password"
