@@ -20,6 +20,7 @@ export default function Dashboard() {
   const [cards, setCards] = useState([]);
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [editingStatusId, setEditingStatusId] = useState(null);
+  const [editingProgramme, setEditingProgramme] = useState(null);
   const [attendees, setAttendees] = useState([]);
 
   const [userName, setUserName] = useState('');
@@ -144,6 +145,13 @@ const filteredCards = [...cards]
     } catch (err) {
       setError(err.message || 'Failed to update programme status.');
     }
+  };
+
+  const handleProgrammeUpdated = (updatedProgramme) => {
+    setCards(previous => previous.map(card =>
+      card.id === updatedProgramme.id ? { ...card, ...updatedProgramme } : card
+    ));
+    setEditingProgramme(null);
   };
 
   // Carousel
@@ -287,7 +295,6 @@ const filteredCards = [...cards]
                 <button
                   className="create-btn"
                   type="button"
-                  disabled={!USE_MOCK_DATA}
                   onClick={() => setShowCreatePost(true)}
                 >
                   Create Post ＋
@@ -350,7 +357,15 @@ const filteredCards = [...cards]
                             )
                           }
                           >
-                            Edit
+                            Status
+                            </button>
+
+                            <button
+                              className="edit-btn"
+                              type="button"
+                              onClick={() => setEditingProgramme(card)}
+                            >
+                              Edit
                             </button>
                             
                             {editingStatusId === card.id && (
@@ -544,6 +559,15 @@ const filteredCards = [...cards]
               setCards(previous => [...previous, programme]);
               setSearchTerm('');
             }}
+          />
+        )}
+
+        {editingProgramme && (
+          <NgoCreatePost
+            key={editingProgramme.id}
+            initialProgramme={editingProgramme}
+            onClose={() => setEditingProgramme(null)}
+            onUpdated={handleProgrammeUpdated}
           />
         )}
       </main>

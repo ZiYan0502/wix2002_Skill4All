@@ -12,4 +12,10 @@ export const register = ({ name, email, password, role }) =>
     body: JSON.stringify({ name, email, password, role }),
   });
 
+export const resendConfirmationEmail = (email) =>
+  apiRequest("/auth/resend-confirmation", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+
 export const getCurrentUser = () => apiRequest("/auth/me");

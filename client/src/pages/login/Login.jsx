@@ -1,7 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { login, register } from '../../services/authService';
+import { Lock, Mail, User } from 'lucide-react';
+import { login, register, resendConfirmationEmail } from '../../services/authService';
 import './Login.css';
+
+const getVerificationSuccessMessage = () => {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const hasAccessToken = query.has('access_token') || hash.has('access_token');
+  const isSignupCallback =
+    query.get('type') === 'signup' || hash.get('type') === 'signup';
+
+  return hasAccessToken || isSignupCallback
+    ? 'Email verified successfully! You can now log in.'
+    : '';
+};
 
 export default function Login() {
   const [activeRole, setActiveRole] = useState('student');
@@ -9,14 +22,61 @@ export default function Login() {
   const [isNgoLogin, setIsNgoLogin] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState(getVerificationSuccessMessage);
+  const [showResendConfirmation, setShowResendConfirmation] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState('');
+  const [resendFeedback, setResendFeedback] = useState(null);
+  const [isResending, setIsResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (resendCooldown === 0) return undefined;
+
+    const timeout = window.setTimeout(() => {
+      setResendCooldown((remaining) => Math.max(remaining - 1, 0));
+    }, 1000);
+
+    return () => window.clearTimeout(timeout);
+  }, [resendCooldown]);
+
+  const handleResendConfirmation = async () => {
+    if (!confirmationEmail || isResending || resendCooldown > 0) return;
+
+    setIsResending(true);
+    setResendCooldown(60);
+    setResendFeedback(null);
+
+    try {
+      const response = await resendConfirmationEmail(confirmationEmail);
+      setResendFeedback({
+        type: 'success',
+        message: response.message || 'Confirmation email sent. Please check your inbox.',
+      });
+    } catch (error) {
+      const message = error.message || 'Unable to resend the confirmation email.';
+      const isRateLimit =
+        /rate.?limit|too many|429|security purposes|try again later|wait.*second/i.test(message);
+
+      setResendFeedback({
+        type: 'error',
+        message: isRateLimit
+          ? 'Too many requests. Please wait 60 seconds before requesting another confirmation email.'
+          : message,
+      });
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   const handleSubmit = async (event, role, isLogin) => {
     event.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
+    setShowResendConfirmation(false);
+    setConfirmationEmail('');
+    setResendFeedback(null);
     setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
@@ -33,6 +93,8 @@ export default function Login() {
           role,
         });
         setSuccessMessage(response.message || 'Registration successful.');
+        setShowResendConfirmation(true);
+        setConfirmationEmail(credentials.email);
         return;
       }
 
@@ -47,7 +109,13 @@ export default function Login() {
       localStorage.setItem('userRole', userRole === 'NGO_ADMIN' ? 'ngo' : 'student');
       navigate(userRole === 'NGO_ADMIN' ? '/org-dashboard' : '/student-dashboard');
     } catch (error) {
-      setErrorMessage(error.message || 'Unable to complete the request.');
+      const message = error.message || 'Unable to complete the request.';
+      setErrorMessage(message);
+
+      if (isLogin && /email not confirmed/i.test(message)) {
+        setShowResendConfirmation(true);
+        setConfirmationEmail(credentials.email);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -91,12 +159,12 @@ export default function Login() {
               >
                 {!isStudentLogin && (
                   <div className="input-group">
-                    <span className="input-icon" aria-hidden="true">Name</span>
+                    <User className="input-icon" size={18} aria-hidden="true" />
                     <input type="text" name="name" placeholder="Full Name" required />
                   </div>
                 )}
                 <div className="input-group">
-                  <span className="input-icon" aria-hidden="true">@</span>
+                  <Mail className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="email"
                     name="email"
@@ -106,7 +174,7 @@ export default function Login() {
                   />
                 </div>
                 <div className="input-group">
-                  <span className="input-icon" aria-hidden="true">*</span>
+                  <Lock className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="password"
                     name="password"
@@ -154,12 +222,12 @@ export default function Login() {
               >
                 {!isNgoLogin && (
                   <div className="input-group">
-                    <span className="input-icon" aria-hidden="true">Org</span>
+                    <User className="input-icon" size={18} aria-hidden="true" />
                     <input type="text" name="name" placeholder="Organization Name" required />
                   </div>
                 )}
                 <div className="input-group ngo-input">
-                  <span className="input-icon" aria-hidden="true">@</span>
+                  <Mail className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="email"
                     name="email"
@@ -169,7 +237,7 @@ export default function Login() {
                   />
                 </div>
                 <div className="input-group ngo-input">
-                  <span className="input-icon" aria-hidden="true">*</span>
+                  <Lock className="input-icon" size={18} aria-hidden="true" />
                   <input
                     type="password"
                     name="password"
@@ -201,9 +269,36 @@ export default function Login() {
           )}
         </div>
         {(errorMessage || successMessage) && (
-          <p className={errorMessage ? 'auth-message auth-error' : 'auth-message auth-success'} role="status">
-            {errorMessage || successMessage}
-          </p>
+          <div
+            className={errorMessage ? 'auth-message auth-error' : 'auth-message auth-success'}
+            role={errorMessage ? 'alert' : 'status'}
+          >
+            <span>{errorMessage || successMessage}</span>
+            {showResendConfirmation && (
+              <button
+                type="button"
+                className="resend-confirmation-btn"
+                onClick={handleResendConfirmation}
+                disabled={isResending || resendCooldown > 0}
+              >
+                {isResending
+                  ? 'Sending...'
+                  : resendCooldown > 0
+                    ? `Resend confirmation email (${resendCooldown}s)`
+                    : 'Resend confirmation email'}
+              </button>
+            )}
+          </div>
+        )}
+        {resendFeedback && (
+          <div
+            className={`auth-message ${
+              resendFeedback.type === 'success' ? 'auth-success' : 'auth-error'
+            }`}
+            role={resendFeedback.type === 'success' ? 'status' : 'alert'}
+          >
+            {resendFeedback.message}
+          </div>
         )}
       </div>
     </div>

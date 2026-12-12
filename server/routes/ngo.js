@@ -77,6 +77,7 @@ router.get('/programmes', requireAuth, async (req, res) => {
   const { data: programmes, error } = await supabase
     .from('programmes')
     .select('*, enrollments(count)')
+    .eq('ngo_id', req.user.id)
     .order('created_at', { ascending: false });
 
   if (error) return res.status(400).json({ error: error.message });
@@ -151,6 +152,7 @@ router.put('/programmes/:id', requireAuth, async (req, res) => {
     .from('programmes')
     .update(updates)
     .eq('id', id)
+    .eq('ngo_id', req.user.id)
     .select()
     .single();
 
@@ -162,7 +164,11 @@ router.put('/programmes/:id', requireAuth, async (req, res) => {
 // DELETE /api/v1/ngo/programmes/:id
 router.delete('/programmes/:id', requireAuth, async (req, res) => {
   const id = Number(req.params.id);
-  const { error } = await supabase.from('programmes').delete().eq('id', id);
+  const { error } = await supabase
+    .from('programmes')
+    .delete()
+    .eq('id', id)
+    .eq('ngo_id', req.user.id);
   if (error) return res.status(400).json({ error: error.message });
   return res.status(204).send();
 });
@@ -171,7 +177,8 @@ router.delete('/programmes/:id', requireAuth, async (req, res) => {
 router.get('/attendees', requireAuth, async (req, res) => {
   const { data, error } = await supabase
     .from('enrollments')
-    .select('*, profiles(full_name, email, phone), programmes(title)');
+    .select('*, profiles(full_name, email, phone), programmes!inner(title)')
+    .eq('programmes.ngo_id', req.user.id);
 
   if (error) return res.status(400).json({ error: error.message });
 
@@ -212,6 +219,16 @@ router.get('/volunteers', requireAuth, async (req, res) => {
 // POST /api/v1/ngo/invitations
 router.post('/invitations', requireAuth, async (req, res) => {
   const { programmeId, volunteerIds, message = '' } = req.body;
+  const { data: programme, error: programmeError } = await supabase
+    .from('programmes')
+    .select('id')
+    .eq('id', Number(programmeId))
+    .eq('ngo_id', req.user.id)
+    .maybeSingle();
+
+  if (programmeError) return res.status(400).json({ error: programmeError.message });
+  if (!programme) return res.status(404).json({ error: 'Programme not found.' });
+
   const rows = (volunteerIds || []).map((vid) => ({
     programme_id: Number(programmeId),
     volunteer_id: vid,
