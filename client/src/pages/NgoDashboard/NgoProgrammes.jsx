@@ -278,10 +278,7 @@ export default function NgoProgrammes() {
   );
 
   // Actions are available in Mock Mode only
-    const actionsDisabled =
-    loading ||
-    Boolean(error) ||
-    updatingId !== null;
+  const actionsDisabled = loading || updatingId !== null;
 
   return (
     <div className="ngo-programmes-page">

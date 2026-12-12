@@ -6,6 +6,19 @@ const authenticate = require('../middleware/authenticate');
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROFILE_FIELDS = ['fullName', 'matricNumber', 'phoneNumber', 'siswamail', 'faculty', 'programme', 'yearOfStudy'];
 
+const ALLOWED_CLIENT_ORIGINS = [
+  'http://localhost:5173',
+  'https://skill4all-phi.vercel.app'
+];
+
+function resolveClientUrl(req) {
+  const origin = (req.headers.origin || '').replace(/\/$/, '');
+  if (ALLOWED_CLIENT_ORIGINS.includes(origin)) {
+    return origin;
+  }
+  return (process.env.CLIENT_URL || 'https://skill4all-phi.vercel.app').replace(/\/$/, '');
+}
+
 function getStudentProfile(user) {
   const metadata = user.user_metadata || {};
   const profile = metadata.profile || {};
@@ -86,10 +99,13 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   }
 
+  const clientUrl = resolveClientUrl(req);
+
   const { data, error } = await supabase.auth.signUp({
     email: normalizedEmail,
     password,
     options: {
+      emailRedirectTo: `${clientUrl}/login`,
       data: {
         name: name.trim(),
         role: normalizedRole,
@@ -99,7 +115,35 @@ router.post('/register', async (req, res) => {
   });
 
   if (error) {
+    // If the user already signed up earlier, attempt to resend the verification email
+    if (error.message.toLowerCase().includes('already registered')) {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: normalizedEmail,
+        options: { emailRedirectTo: `${clientUrl}/login` }
+      });
+
+      if (!resendError) {
+        return res.status(200).json({
+          status: 'success',
+          message: 'Account already exists but is unverified. A new confirmation email has been sent.'
+        });
+      }
+    }
     return res.status(400).json({ error: error.message });
+  }
+
+  // Supabase returns an empty identities array if the email already exists (when email enumeration protection is on)
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    await supabase.auth.resend({
+      type: 'signup',
+      email: normalizedEmail,
+      options: { emailRedirectTo: `${clientUrl}/login` }
+    });
+    return res.status(200).json({
+      status: 'success',
+      message: 'If this email is unverified, a new confirmation email has been sent. Otherwise, please log in.'
+    });
   }
 
   return res.status(201).json({
@@ -110,6 +154,39 @@ router.post('/register', async (req, res) => {
       email: data.user?.email,
       role: normalizedRole
     }
+  });
+});
+
+// POST /api/v1/auth/resend-confirmation
+router.post('/resend-confirmation', async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required.' });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!EMAIL_REGEX.test(normalizedEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+
+  const clientUrl = resolveClientUrl(req);
+
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email: normalizedEmail,
+    options: {
+      emailRedirectTo: `${clientUrl}/login`
+    }
+  });
+
+  if (error) {
+    return res.status(400).json({ error: error.message });
+  }
+
+  return res.status(200).json({
+    status: 'success',
+    message: 'Confirmation email resent! Please check your inbox and spam folder.'
   });
 });
 
@@ -195,7 +272,8 @@ router.patch('/me/profile', authenticate, async (req, res) => {
   if (updatedProfile.siswamail && !isSiswamail(updatedProfile.siswamail)) {
     return res.status(400).json({ error: 'Siswamail must use a UM student address (@siswa.um.edu.my).' });
   }
-  const { data, error } = await supabase.admin.auth.admin.updateUserById(req.user.id, {
+  const adminClient = supabase.admin || supabase;
+  const { data, error } = await adminClient.auth.admin.updateUserById(req.user.id, {
     user_metadata: {
       ...(req.user.user_metadata || {}),
       profile: updatedProfile,
