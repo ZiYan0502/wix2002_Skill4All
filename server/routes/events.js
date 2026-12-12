@@ -3,6 +3,7 @@ const { randomUUID } = require('crypto');
 const authenticate = require('../middleware/authenticate');
 const supabase = require('../supabase');
 const { validateLearningContent } = require('../learning-content');
+const { isEmailConfigured, sendVolunteerReviewEmail } = require('../email');
 
 const router = express.Router();
 const db = supabase.admin;
@@ -403,10 +404,113 @@ router.get('/ngo/events/:eventId/registrations', authenticate, async (req, res) 
   const { data: event, error: eventError } = await getOwnedEvent(req.params.eventId, req.user.id);
   if (eventError) return res.status(500).json({ error: eventError.message });
   if (!event) return res.status(404).json({ error: 'Event not found.' });
-  const { data, error } = await db.from('event_registrations').select('id,event_id,student_profile,custom_responses,created_at')
+  const { data, error } = await db.from('event_registrations')
+    .select('id,event_id,student_profile,custom_responses,review_status,reviewed_at,review_notification_status,review_notification_error,created_at')
     .eq('event_id', event.id).order('created_at');
   if (error) return res.status(500).json({ error: error.message });
-  return res.json({ data });
+  return res.json({ data: data.map((registration) => ({
+    ...registration,
+    hours: event.event_type === 'VOLUNTEER' ? event.volunteer_hours : null
+  })) });
+});
+
+// POST /ngo/events/:eventId/registrations/:registrationId/review
+// { decision: "APPROVED" | "REJECTED", confirmed: true }
+router.post('/ngo/events/:eventId/registrations/:registrationId/review', authenticate, async (req, res) => {
+  if (!isNgoAdmin(req.user)) return res.status(403).json({ error: 'Only NGO admins can review event hours.' });
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  if (body.confirmed !== true) return badRequest(res, 'Confirm the review decision before submitting it.');
+  const decision = typeof body.decision === 'string' ? body.decision.toUpperCase() : '';
+  if (!['APPROVED', 'REJECTED'].includes(decision)) {
+    return badRequest(res, 'decision must be APPROVED or REJECTED.');
+  }
+
+  const { data: event, error: eventError } = await getOwnedEvent(req.params.eventId, req.user.id);
+  if (eventError) return res.status(500).json({ error: eventError.message });
+  if (!event) return res.status(404).json({ error: 'Event not found.' });
+  if (event.event_type !== 'VOLUNTEER') return badRequest(res, 'Only volunteer event registrations can be reviewed for hours.');
+
+  const { data: registration, error: registrationError } = await db.from('event_registrations')
+    .select('id,event_id,user_id,student_profile,review_status,reviewed_at,review_notification_status')
+    .eq('id', req.params.registrationId).eq('event_id', event.id).maybeSingle();
+  if (registrationError) return res.status(500).json({ error: registrationError.message });
+  if (!registration) return res.status(404).json({ error: 'Registration not found.' });
+
+  let review = registration;
+  if (registration.review_status === 'PENDING') {
+    if (!isEmailConfigured()) {
+      return res.status(503).json({ error: 'Review email delivery is not configured on the server.' });
+    }
+    const { data, error } = await db.rpc('review_event_registration', {
+      p_event_id: event.id,
+      p_registration_id: registration.id,
+      p_reviewer_id: req.user.id,
+      p_decision: decision
+    });
+    if (error) {
+      if (error.code === 'P0002') return res.status(404).json({ error: 'Event or registration not found.' });
+      if (error.code === 'P0001') return res.status(409).json({ error: 'This registration has already been reviewed.' });
+      return res.status(500).json({ error: error.message });
+    }
+    review = data[0];
+  } else {
+    if (registration.review_status !== decision) {
+      return res.status(409).json({ error: 'This registration has already been reviewed with a different decision.' });
+    }
+    if (registration.review_notification_status !== 'FAILED') {
+      return res.status(409).json({ error: 'This decision has already been processed.' });
+    }
+    if (!isEmailConfigured()) {
+      return res.status(503).json({ error: 'Review email delivery is not configured on the server.' });
+    }
+    const { data, error } = await db.from('event_registrations').update({
+      review_notification_status: 'NOT_SENT',
+      review_notification_error: null
+    }).eq('id', registration.id).eq('review_status', decision)
+      .eq('review_notification_status', 'FAILED').select('id').maybeSingle();
+    if (error) return res.status(500).json({ error: error.message });
+    if (!data) return res.status(409).json({ error: 'The review email is already being retried or has been sent.' });
+  }
+
+  try {
+    await sendVolunteerReviewEmail({
+      to: registration.student_profile.siswamail,
+      studentName: registration.student_profile.fullName,
+      eventTitle: event.title,
+      decision,
+      hours: event.volunteer_hours
+    });
+  } catch (emailError) {
+    console.error(`Volunteer review email failed for registration ${registration.id}: ${emailError.message}`);
+    const { error } = await db.from('event_registrations').update({
+      review_notification_status: 'FAILED',
+      review_notification_error: 'Email delivery failed. Retry this review request to try again.'
+    }).eq('id', registration.id).eq('review_status', decision);
+    if (error) return res.status(500).json({ error: `Review was saved, but the email status could not be recorded: ${error.message}` });
+    return res.json({
+      data: { registrationId: registration.id, decision, hours: event.volunteer_hours, notificationStatus: 'FAILED' },
+      warning: 'The review was saved, but the email could not be sent. Submit the same decision again to retry.'
+    });
+  }
+
+  const { error: notificationError } = await db.from('event_registrations').update({
+    review_notification_status: 'SENT',
+    review_notification_error: null
+  }).eq('id', registration.id).eq('review_status', decision);
+  if (notificationError) {
+    return res.status(500).json({ error: `Review and email were processed, but notification status could not be recorded: ${notificationError.message}` });
+  }
+
+  return res.json({
+    data: {
+      registrationId: registration.id,
+      decision,
+      reviewedAt: review.reviewed_at,
+      hours: event.volunteer_hours,
+      notificationStatus: 'SENT'
+    },
+    message: `Volunteer hours ${decision.toLowerCase()}.`
+  });
 });
 
 module.exports = router;

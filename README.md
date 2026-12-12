@@ -2,7 +2,7 @@
 
 ## Event and volunteer registration API
 
-Apply `server/schema.sql` to the Supabase database before using the event endpoints. The API is mounted under `/api/v1`; all event and learning-management endpoints require a bearer token. Configure `SUPABASE_SERVICE_ROLE_KEY` on the server for database writes and profile updates; never expose it to the client. Create a public Supabase Storage bucket named `event-images` for uploaded event and lesson images.
+Apply `server/schema.sql` to the Supabase database before using the event endpoints. The API is mounted under `/api/v1`; all event and learning-management endpoints require a bearer token. Configure `SUPABASE_SERVICE_ROLE_KEY` on the server for database writes and profile updates; never expose it to the client. Configure `RESEND_API_KEY` and `EMAIL_FROM` on the server to send volunteer-hour review emails through Resend. Create a public Supabase Storage bucket named `event-images` for uploaded event and lesson images.
 
 ### Student profiles
 
@@ -20,7 +20,8 @@ Apply `server/schema.sql` to the Supabase database before using the event endpoi
 - Add MCQ questions to quiz units with `POST /ngo/units/:unitId/questions`, using `{ "prompt": "...", "choices": ["A", "B"], "correctOption": 0 }`. A quiz must have at least three questions to publish.
 - Draft units and questions can be edited with `PATCH /ngo/units/:unitId`, `PATCH /ngo/questions/:questionId`, or removed with their corresponding `DELETE` endpoints.
 - `POST /events/:eventId/publish` publishes only after required event details are complete. Learning events additionally require an image, at least one unit, and at least three questions for every quiz. Published events/modules cannot be edited.
-- `GET /ngo/events` lists the current NGO's drafts and published events. `GET /ngo/events/:eventId/registrations` returns participant profiles and custom responses to the event owner.
+- `GET /ngo/events` lists the current NGO's drafts and published events. `GET /ngo/events/:eventId/registrations` returns participant profiles, custom responses, review status, notification status, and the event's volunteer hours to its owner.
+- `POST /ngo/events/:eventId/registrations/:registrationId/review` accepts `{ "decision": "APPROVED", "confirmed": true }` or `{ "decision": "REJECTED", "confirmed": true }`. Before sending this request, the client should show the NGO admin a confirmation dialog with **OK** and **Cancel**; only OK sends the request, while Cancel closes the dialog without changing the registration. The server requires `confirmed: true`, permits only the event owner, updates approved hours once, and emails the student's registered Siswamail for either decision. If email delivery fails, the review remains saved and the response reports `notificationStatus: "FAILED"`; resubmit the same decision to retry the email.
 
 ### Student event registration
 
@@ -29,3 +30,9 @@ Apply `server/schema.sql` to the Supabase database before using the event endpoi
 - `GET /events/:eventId/registration` returns the current student's registration, if any.
 
 Event slot capacity is enforced in the database during registration, and each student can register for an event only once.
+
+### Student verified hours
+
+- `GET /me/hours` returns verified volunteer, learning, and combined hour totals plus activity rows. Use `?category=VOLUNTEER` or `?category=LEARNING` to filter rows; totals always cover both categories.
+- `GET /me/hours/export.pdf` downloads the same report as a PDF. It accepts the same optional category filter.
+- Volunteer hours count only after NGO approval. Learning hours count when the student completes a learning module linked to a learning event; the event's configured `learningHours` value is counted once for that module completion, using the existing per-student module progress record.

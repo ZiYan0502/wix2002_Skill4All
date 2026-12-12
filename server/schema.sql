@@ -97,9 +97,28 @@ create table if not exists event_registrations (
   user_id uuid not null references auth.users(id) on delete cascade,
   student_profile jsonb not null check (jsonb_typeof(student_profile) = 'object'),
   custom_responses jsonb not null default '{}'::jsonb check (jsonb_typeof(custom_responses) = 'object'),
+  review_status text not null default 'PENDING' check (review_status in ('PENDING', 'APPROVED', 'REJECTED')),
+  reviewed_at timestamptz,
+  review_notification_status text not null default 'NOT_SENT' check (review_notification_status in ('NOT_SENT', 'SENT', 'FAILED')),
+  review_notification_error text,
   created_at timestamptz not null default now(),
   unique (event_id, user_id)
 );
+
+alter table event_registrations add column if not exists review_status text not null default 'PENDING';
+alter table event_registrations add column if not exists reviewed_at timestamptz;
+alter table event_registrations add column if not exists review_notification_status text not null default 'NOT_SENT';
+alter table event_registrations add column if not exists review_notification_error text;
+alter table event_registrations drop constraint if exists event_registrations_review_status_check;
+alter table event_registrations add constraint event_registrations_review_status_check
+  check (review_status in ('PENDING', 'APPROVED', 'REJECTED'));
+alter table event_registrations drop constraint if exists event_registrations_review_notification_status_check;
+alter table event_registrations add constraint event_registrations_review_notification_status_check
+  check (review_notification_status in ('NOT_SENT', 'SENT', 'FAILED'));
+
+alter table volunteer_completions add column if not exists registration_id uuid references event_registrations(id) on delete set null;
+create unique index if not exists volunteer_completions_registration_id_idx
+  on volunteer_completions(registration_id) where registration_id is not null;
 
 create index if not exists events_published_date_idx on events(status, event_date);
 create index if not exists event_registrations_event_idx on event_registrations(event_id);
@@ -171,3 +190,59 @@ drop trigger if exists sync_learning_module_event on events;
 create trigger sync_learning_module_event
 after update of title, description, status on events
 for each row execute function sync_learning_module_from_event();
+
+create or replace function review_event_registration(
+  p_event_id uuid,
+  p_registration_id uuid,
+  p_reviewer_id uuid,
+  p_decision text
+)
+returns table (registration_id uuid, user_id uuid, review_status text, reviewed_at timestamptz)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_event_type text;
+  v_hours numeric;
+  v_user_id uuid;
+  v_current_status text;
+  v_reviewed_at timestamptz := now();
+begin
+  if p_decision not in ('APPROVED', 'REJECTED') then
+    raise exception 'Invalid review decision.' using errcode = 'P0001';
+  end if;
+
+  select event_type, volunteer_hours into v_event_type, v_hours
+  from events
+  where id = p_event_id and created_by = p_reviewer_id;
+  if not found or v_event_type <> 'VOLUNTEER' then
+    raise exception 'Event not found.' using errcode = 'P0002';
+  end if;
+
+  select er.user_id, er.review_status into v_user_id, v_current_status
+  from event_registrations er
+  where er.id = p_registration_id and er.event_id = p_event_id
+  for update;
+  if not found then
+    raise exception 'Registration not found.' using errcode = 'P0002';
+  end if;
+  if v_current_status <> 'PENDING' then
+    raise exception 'Registration already reviewed.' using errcode = 'P0001';
+  end if;
+
+  update event_registrations
+  set review_status = p_decision, reviewed_at = v_reviewed_at
+  where id = p_registration_id;
+
+  if p_decision = 'APPROVED' then
+    insert into volunteer_completions (user_id, opportunity_id, hours, status, registration_id)
+    values (v_user_id, p_event_id, v_hours, 'APPROVED', p_registration_id);
+  end if;
+
+  return query select p_registration_id, v_user_id, p_decision, v_reviewed_at;
+end;
+$$;
+
+revoke all on function review_event_registration(uuid, uuid, uuid, text) from public, anon, authenticated;
+grant execute on function review_event_registration(uuid, uuid, uuid, text) to service_role;
