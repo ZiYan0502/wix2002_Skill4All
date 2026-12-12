@@ -7,6 +7,10 @@ const requireAuth = require('./middleware/authMiddleware');
 const authRoutes = require('./routes/auth');
 const studentRoutes = require('./routes/student');
 const ngoRoutes = require('./routes/ngo');
+const learningRoutes = require('./routes/learning');
+const badgeRoutes = require('./routes/badges');
+const eventRoutes = require('./routes/events');
+const hoursRoutes = require('./routes/hours');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -22,6 +26,10 @@ app.get('/api/health', (req, res) => {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/student', studentRoutes);
 app.use('/api/v1/ngo', ngoRoutes);
+app.use('/api/v1', learningRoutes);
+app.use('/api/v1', badgeRoutes);
+app.use('/api/v1', eventRoutes);
+app.use('/api/v1', hoursRoutes);
 
 // Student Programmes routes (matches client/src/services/studentProgrammeService.js)
 app.get('/api/v1/student-programmes', requireAuth, async (req, res) => {
@@ -79,6 +87,7 @@ app.get('/api/v1/student-programmes/:id', requireAuth, async (req, res) => {
     description: p.description,
   });
 });
+
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });

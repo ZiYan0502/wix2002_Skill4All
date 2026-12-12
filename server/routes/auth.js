@@ -1,16 +1,57 @@
 const express = require('express');
 const router = express.Router();
 const supabase = require('../supabase');
+const authenticate = require('../middleware/authenticate');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PROFILE_FIELDS = ['fullName', 'matricNumber', 'phoneNumber', 'siswamail', 'faculty', 'programme', 'yearOfStudy'];
+
+function getStudentProfile(user) {
+  const metadata = user.user_metadata || {};
+  const profile = metadata.profile || {};
+  return {
+    fullName: profile.fullName || metadata.name || '',
+    matricNumber: profile.matricNumber || '',
+    phoneNumber: profile.phoneNumber || '',
+    siswamail: profile.siswamail || user.email || '',
+    faculty: profile.faculty || '',
+    programme: profile.programme || '',
+    yearOfStudy: profile.yearOfStudy || ''
+  };
+}
+
+function validateProfile(profile, { partial = false } = {}) {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+    return 'profile must be an object.';
+  }
+  const unknownFields = Object.keys(profile).filter((field) => !PROFILE_FIELDS.includes(field));
+  if (unknownFields.length) return `Unsupported profile field: ${unknownFields[0]}.`;
+  if (!partial && PROFILE_FIELDS.some((field) => profile[field] === undefined || profile[field] === null || String(profile[field]).trim() === '')) {
+    return 'All student profile fields are required.';
+  }
+  for (const [field, value] of Object.entries(profile)) {
+    if (typeof value !== 'string' && typeof value !== 'number') {
+      return `${field} must be a string or number.`;
+    }
+    if (String(value).trim().length > 200) return `${field} must be 200 characters or fewer.`;
+  }
+  if (profile.siswamail && !isSiswamail(String(profile.siswamail))) {
+    return 'Siswamail must use a UM student address (@siswa.um.edu.my).';
+  }
+  if (profile.yearOfStudy !== undefined && String(profile.yearOfStudy).trim() !== '') {
+    const year = Number(profile.yearOfStudy);
+    if (!Number.isInteger(year) || year < 1 || year > 10) return 'yearOfStudy must be a whole number between 1 and 10.';
+  }
+  return null;
+}
 
 function isSiswamail(email) {
-  return typeof email === 'string' && email.trim().toLowerCase().endsWith('@siswa.um.edu.my');
+  return typeof email === 'string' && EMAIL_REGEX.test(email.trim()) && email.trim().toLowerCase().endsWith('@siswa.um.edu.my');
 }
 
 // POST /api/v1/auth/register
-router.post('/register', async (req, res) => { 
-  const { name, email, password, role = 'STUDENT' } = req.body;
+router.post('/register', async (req, res) => {
+  const { name, email, password, role = 'STUDENT', profile } = req.body;
 
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'Name, email, and password are required.' });
@@ -33,6 +74,14 @@ router.post('/register', async (req, res) => {
     });
   }
 
+  if (profile !== undefined) {
+    const profileError = validateProfile(profile, { partial: true });
+    if (profileError) return res.status(400).json({ error: profileError });
+  }
+  const normalizedProfile = profile && Object.fromEntries(
+    Object.entries(profile).map(([field, value]) => [field, String(value).trim()])
+  );
+
   if (password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   }
@@ -43,7 +92,8 @@ router.post('/register', async (req, res) => {
     options: {
       data: {
         name: name.trim(),
-        role: normalizedRole
+        role: normalizedRole,
+        ...(normalizedRole === 'STUDENT' && normalizedProfile ? { profile: normalizedProfile } : {})
       }
     }
   });
@@ -98,7 +148,8 @@ router.post('/login', async (req, res) => {
       id: data.user.id,
       name: data.user.user_metadata?.name,
       email: data.user.email,
-      role: userRole
+      role: userRole,
+      ...(userRole === 'STUDENT' ? { profile: getStudentProfile(data.user) } : {})
     }
   });
 });
@@ -122,9 +173,37 @@ router.get('/me', async (req, res) => {
       id: data.user.id,
       name: data.user.user_metadata?.name,
       email: data.user.email,
-      role: data.user.user_metadata?.role || 'STUDENT'
+      role: data.user.user_metadata?.role || 'STUDENT',
+      ...((data.user.user_metadata?.role || 'STUDENT') === 'STUDENT' ? { profile: getStudentProfile(data.user) } : {})
     }
   });
+});
+
+// PATCH /api/v1/auth/me/profile — save editable student profile fields.
+router.patch('/me/profile', authenticate, async (req, res) => {
+  if ((req.user.user_metadata?.role || 'STUDENT').toUpperCase() !== 'STUDENT') {
+    return res.status(403).json({ error: 'Only student accounts can update a student profile.' });
+  }
+  const profile = req.body.profile;
+  const profileError = validateProfile(profile, { partial: true });
+  if (profileError) return res.status(400).json({ error: profileError });
+
+  const updatedProfile = {
+    ...getStudentProfile(req.user),
+    ...Object.fromEntries(Object.entries(profile).map(([field, value]) => [field, String(value).trim()]))
+  };
+  if (updatedProfile.siswamail && !isSiswamail(updatedProfile.siswamail)) {
+    return res.status(400).json({ error: 'Siswamail must use a UM student address (@siswa.um.edu.my).' });
+  }
+  const { data, error } = await supabase.admin.auth.admin.updateUserById(req.user.id, {
+    user_metadata: {
+      ...(req.user.user_metadata || {}),
+      profile: updatedProfile,
+      name: updatedProfile.fullName
+    }
+  });
+  if (error) return res.status(500).json({ error: error.message });
+  return res.json({ user: { id: data.user.id, profile: getStudentProfile(data.user) } });
 });
 
 module.exports = router;
