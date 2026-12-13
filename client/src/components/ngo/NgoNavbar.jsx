@@ -6,16 +6,18 @@ export default function NgoNavbar({
   profilePic,
   title
 }) {
-
   const displayName = username || 'NGO Admin';
   const initial = displayName.charAt(0).toUpperCase();
+  const welcomeText = title || `Welcome back, ${displayName}!`;
 
   return (
     <header className="ngo-navbar">
 
       {/* Welcome */}
       <div className="ngo-navbar-welcome">
-        <h1>{title || `Welcome back, ${displayName}!`}</h1>
+        <h1 title={welcomeText}>
+          {welcomeText}
+        </h1>
       </div>
 
       {/* Right Side */}
@@ -36,7 +38,10 @@ export default function NgoNavbar({
             )}
           </div>
 
-          <span className="ngo-profile-name">
+          <span
+            className="ngo-profile-name"
+            title={displayName}
+          >
             {displayName}
           </span>
 
