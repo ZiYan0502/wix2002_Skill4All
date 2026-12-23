@@ -1,5 +1,4 @@
 
-import React from 'react';
 import './StudentEventDetails.css';
 
 export default function StudentEventDetails({
@@ -19,6 +18,7 @@ export default function StudentEventDetails({
     event.joinedCount != null &&
     event.slots != null &&
     Number(event.joinedCount) >= Number(event.slots);
+  const isLearningEvent = event.source === 'events' && event.category === 'Learning';
 
   return (
     <div className="event-details-overlay">
@@ -113,12 +113,26 @@ export default function StudentEventDetails({
           <div className="event-details-item">
             <span>👥</span>
             <span>
-              Slots: {
+              Number of Participants: {
                 event.joinedCount != null &&
                 event.slots != null
                   ? `${event.joinedCount}/${event.slots} Joined`
                   : event.slots ?? 'Not available'
               }
+            </span>
+          </div>
+
+          <div className="event-details-item">
+            <span>✉</span>
+            <span>
+              PIC Email: {event.pic_email?.trim() || 'Not provided'}
+            </span>
+          </div>
+
+          <div className="event-details-item">
+            <span>☎</span>
+            <span>
+              PIC Phone: {event.pic_phone?.trim() || 'Not provided'}
             </span>
           </div>
 
@@ -162,28 +176,30 @@ export default function StudentEventDetails({
             onClick={onClose}
             disabled={isJoining}
           >
-            {isJoined ? 'Close' : 'Cancel'}
+            {isJoined || isLearningEvent ? 'Close' : 'Cancel'}
           </button>
 
-          <button
-            type="button"
-            className="event-details-join"
-            onClick={() => onJoin(event)}
-            disabled={
-              isJoining ||
-              isJoined ||
-              isFull ||
-              typeof onJoin !== 'function'
-            }
-          >
-            {isJoining
-              ? 'Joining...'
-              : isJoined
-                ? 'Joined'
-                : isFull
-                  ? 'Event Full'
-                  : 'Confirm & Join'}
-          </button>
+          {!isLearningEvent && (
+            <button
+              type="button"
+              className="event-details-join"
+              onClick={() => onJoin(event)}
+              disabled={
+                isJoining ||
+                isJoined ||
+                isFull ||
+                typeof onJoin !== 'function'
+              }
+            >
+              {isJoining
+                ? 'Joining...'
+                : isJoined
+                  ? 'Joined'
+                  : isFull
+                    ? 'Event Full'
+                    : 'Confirm & Join'}
+            </button>
+          )}
 
         </div>
 

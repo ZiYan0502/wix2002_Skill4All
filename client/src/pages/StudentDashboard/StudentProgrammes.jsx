@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 import { getStudentProfile } from '../../services/studentService';
 
@@ -144,7 +144,7 @@ export default function StudentProgrammes() {
     setJoinSuccess('');
 
     try {
-      await joinStudentProgramme(event.id);
+      await joinStudentProgramme(event.id, event);
 
       setJoinedEventIds((previous) =>
         previous.includes(event.id)

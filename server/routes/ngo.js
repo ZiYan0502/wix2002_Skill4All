@@ -15,8 +15,31 @@ const formatProgramme = (p, joinedCount = 0) => ({
   slots: p.slots,
   joinedCount,
   hoursReward: p.hours_reward || 4,
-  description: p.description || ''
+  description: p.description || '',
+  pic_email: p.pic_email || '',
+  pic_phone: p.pic_phone || ''
 });
+
+function getPicContactUpdates(body) {
+  const updates = {};
+  if (body.pic_email !== undefined) {
+    if (typeof body.pic_email !== 'string' || body.pic_email.length > 320) {
+      return { error: 'pic_email must be a valid email address of 320 characters or fewer.' };
+    }
+    const email = body.pic_email.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { error: 'pic_email must be a valid email address.' };
+    }
+    updates.pic_email = email || null;
+  }
+  if (body.pic_phone !== undefined) {
+    if (typeof body.pic_phone !== 'string' || body.pic_phone.length > 50) {
+      return { error: 'pic_phone must be 50 characters or fewer.' };
+    }
+    updates.pic_phone = body.pic_phone.trim() || null;
+  }
+  return { updates };
+}
 
 // GET /api/v1/ngo/profile
 router.get('/profile', requireAuth, async (req, res) => {
@@ -100,8 +123,13 @@ router.post('/programmes', requireAuth, async (req, res) => {
     location,
     slots = 30,
     hoursReward = 4,
-    description = ''
+    description = '',
+    pic_email = '',
+    pic_phone = ''
   } = req.body;
+
+  const contactUpdates = getPicContactUpdates({ pic_email, pic_phone });
+  if (contactUpdates.error) return res.status(400).json({ error: contactUpdates.error });
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -123,7 +151,8 @@ router.post('/programmes', requireAuth, async (req, res) => {
       location,
       slots: Number(slots),
       hours_reward: Number(hoursReward),
-      description
+      description,
+      ...contactUpdates.updates
     })
     .select()
     .single();
@@ -147,6 +176,9 @@ router.put('/programmes/:id', requireAuth, async (req, res) => {
   if (req.body.slots !== undefined) updates.slots = Number(req.body.slots);
   if (req.body.hoursReward !== undefined) updates.hours_reward = Number(req.body.hoursReward);
   if (req.body.description !== undefined) updates.description = req.body.description;
+  const contactUpdates = getPicContactUpdates(req.body);
+  if (contactUpdates.error) return res.status(400).json({ error: contactUpdates.error });
+  Object.assign(updates, contactUpdates.updates);
 
   const { data: updated, error } = await supabase
     .from('programmes')

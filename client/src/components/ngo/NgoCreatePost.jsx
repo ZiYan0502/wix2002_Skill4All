@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 import {
   createNgoProgramme,
@@ -25,7 +25,9 @@ export default function NgoCreatePost({
     description: initialProgramme?.description ?? "",
     slots: initialProgramme?.slots ?? "",
     hoursReward: initialProgramme?.hoursReward ?? "",
-    imageUrl: initialProgramme?.imageUrl ?? ""
+    imageUrl: initialProgramme?.imageUrl ?? "",
+    pic_email: initialProgramme?.pic_email ?? "",
+    pic_phone: initialProgramme?.pic_phone ?? ""
   });
 
   const [saving, setSaving] = useState(false);
@@ -86,30 +88,36 @@ export default function NgoCreatePost({
 
     if (saving || reading) return;
 
-    if (!form.title.trim() || !form.location.trim()) {
-      setError("Please enter an event name and location.");
+    const isLearning = form.category === "Learning";
+    if (!form.title.trim() || (!isLearning && !form.location.trim())) {
+      setError(isLearning
+        ? "Please enter an event name."
+        : "Please enter an event name and location.");
       return;
     }
 
     const slots = Number(form.slots);
     const hoursReward = Number(form.hoursReward);
 
-    if (!Number.isInteger(slots) || slots < 1) {
-      setError("Slots must be a positive whole number.");
+    if (!isLearning && (!Number.isInteger(slots) || slots < 1)) {
+      setError("Number of participants must be a positive whole number.");
       return;
     }
 
-    if (!Number.isFinite(hoursReward) || hoursReward < 0) {
-      setError("Hours reward cannot be negative.");
+    if (!Number.isFinite(hoursReward) || (isLearning ? hoursReward <= 0 : hoursReward < 0)) {
+      setError(isLearning
+        ? "Learning hours must be greater than zero."
+        : "Hours reward cannot be negative.");
       return;
     }
 
     if (
+      !isLearning &&
       isEditing &&
       slots < (initialProgramme.joinedCount ?? 0)
     ) {
       setError(
-        "Slots cannot be fewer than the number of joined participants."
+        "Number of participants cannot be fewer than the number already joined."
       );
       return;
     }
@@ -123,14 +131,14 @@ export default function NgoCreatePost({
         title: form.title.trim(),
         location: form.location.trim(),
         description: form.description.trim(),
-        slots,
+        slots: isLearning ? form.slots : slots,
         hoursReward
       };
 
       if (isEditing) {
         const updated = await updateNgoProgramme(
           initialProgramme.id,
-          programmeData
+          { ...programmeData, source: initialProgramme.source }
         );
 
         onUpdated?.(updated);
@@ -198,7 +206,7 @@ export default function NgoCreatePost({
                   category
                 }))
               }
-              disabled={saving}
+              disabled={saving || (isEditing && initialProgramme.source === "events")}
             >
               {category}
             </button>
@@ -233,28 +241,58 @@ export default function NgoCreatePost({
                 />
               </label>
 
+              {form.category === "Volunteer" && (
+                <label>
+                  Time
+                  <input
+                    name="time"
+                    placeholder="9:00 AM - 12:00 PM"
+                    value={form.time}
+                    onChange={change}
+                    required
+                  />
+                </label>
+              )}
+
+            </div>
+
+            {form.category === "Volunteer" && (
               <label>
-                Time
+                Location
                 <input
-                  name="time"
-                  placeholder="9:00 AM - 12:00 PM"
-                  value={form.time}
+                  name="location"
+                  value={form.location}
                   onChange={change}
                   required
                 />
               </label>
+            )}
 
+            <div className="ngo-create-row">
+              <label>
+                PIC Contact Email
+                <input
+                  type="email"
+                  name="pic_email"
+                  placeholder="e.g. pic@ngo.org"
+                  value={form.pic_email}
+                  onChange={change}
+                  disabled={saving}
+                />
+              </label>
+
+              <label>
+                PIC Phone Number
+                <input
+                  type="tel"
+                  name="pic_phone"
+                  placeholder="e.g. +6012-3456789"
+                  value={form.pic_phone}
+                  onChange={change}
+                  disabled={saving}
+                />
+              </label>
             </div>
-
-            <label>
-              Location
-              <input
-                name="location"
-                value={form.location}
-                onChange={change}
-                required
-              />
-            </label>
 
             <label>
               Description
@@ -272,21 +310,23 @@ export default function NgoCreatePost({
           {/* Right Column */}
           <div className="ngo-create-fields">
 
-            <label>
-              Slots
-              <input
-                type="number"
-                name="slots"
-                min={Math.max(
-                  1,
-                  initialProgramme?.joinedCount ?? 0
-                )}
-                step="1"
-                value={form.slots}
-                onChange={change}
-                required
-              />
-            </label>
+            {form.category === "Volunteer" && (
+              <label>
+                Number of Participants
+                <input
+                  type="number"
+                  name="slots"
+                  min={Math.max(
+                    1,
+                    initialProgramme?.joinedCount ?? 0
+                  )}
+                  step="1"
+                  value={form.slots}
+                  onChange={change}
+                  required
+                />
+              </label>
+            )}
 
             <label>
               {form.category === "Volunteer"
@@ -296,7 +336,7 @@ export default function NgoCreatePost({
               <input
                 type="number"
                 name="hoursReward"
-                min="0"
+                min={form.category === "Learning" ? "0.5" : "0"}
                 step="0.5"
                 value={form.hoursReward}
                 onChange={change}

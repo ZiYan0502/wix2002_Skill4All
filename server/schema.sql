@@ -70,6 +70,10 @@ create table if not exists events (
 
 alter table events add column if not exists end_date date;
 alter table events add column if not exists learning_hours numeric not null default 0 check (learning_hours >= 0);
+alter table events add column if not exists pic_email text;
+alter table events add column if not exists pic_phone text;
+alter table if exists public.programmes add column if not exists pic_email text;
+alter table if exists public.programmes add column if not exists pic_phone text;
 alter table events alter column slots drop not null;
 alter table events alter column event_time drop not null;
 alter table events alter column location drop not null;
