@@ -148,6 +148,7 @@
   color: #222;
   font-size: 14px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .event-details-item > span:first-child {

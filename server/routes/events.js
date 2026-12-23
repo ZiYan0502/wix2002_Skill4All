@@ -8,7 +8,7 @@ const { isEmailConfigured, sendVolunteerReviewEmail } = require('../email');
 const router = express.Router();
 const db = supabase.admin;
 const PROFILE_FIELDS = ['fullName', 'matricNumber', 'phoneNumber', 'siswamail', 'faculty', 'programme', 'yearOfStudy'];
-const EVENT_FIELDS = ['eventType', 'title', 'slots', 'eventDate', 'startDate', 'endDate', 'eventTime', 'volunteerHours', 'learningHours', 'location', 'description', 'imageUrl', 'customFields'];
+const EVENT_FIELDS = ['eventType', 'title', 'slots', 'eventDate', 'startDate', 'endDate', 'eventTime', 'volunteerHours', 'learningHours', 'location', 'description', 'imageUrl', 'customFields', 'pic_email', 'pic_phone'];
 const FIELD_TO_COLUMN = {
   eventType: 'event_type',
   title: 'title',
@@ -22,7 +22,9 @@ const FIELD_TO_COLUMN = {
   location: 'location',
   description: 'description',
   imageUrl: 'image_url',
-  customFields: 'custom_fields'
+  customFields: 'custom_fields',
+  pic_email: 'pic_email',
+  pic_phone: 'pic_phone'
 };
 const IMAGE_TYPES = {
   'image/jpeg': { extension: 'jpg', matches: (buffer) => buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff },
@@ -109,6 +111,18 @@ function validateEventInput(input, { partial = false, eventType } = {}) {
   if (input.eventTime !== undefined && input.eventTime.length > 100) return 'eventTime must be 100 characters or fewer.';
   if (input.location !== undefined && input.location.trim().length > 250) return 'location must be 250 characters or fewer.';
   if (input.description !== undefined && input.description.length > 10000) return 'description must be 10000 characters or fewer.';
+  if (input.pic_email !== undefined && input.pic_email !== null) {
+    if (typeof input.pic_email !== 'string' || input.pic_email.length > 320) {
+      return 'pic_email must be a valid email address of 320 characters or fewer.';
+    }
+    if (input.pic_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.pic_email.trim())) {
+      return 'pic_email must be a valid email address.';
+    }
+  }
+  if (input.pic_phone !== undefined && input.pic_phone !== null
+    && (typeof input.pic_phone !== 'string' || input.pic_phone.length > 50)) {
+    return 'pic_phone must be 50 characters or fewer.';
+  }
   if (input.volunteerHours !== undefined && (!Number.isFinite(Number(input.volunteerHours)) || Number(input.volunteerHours) < 0)) {
     return 'volunteerHours must be a non-negative number.';
   }
@@ -133,7 +147,9 @@ function validateEventInput(input, { partial = false, eventType } = {}) {
 function toEventColumns(input) {
   return Object.fromEntries(Object.entries(input).map(([field, value]) => {
     if (field === 'eventType') value = String(value).toUpperCase();
-    if (['title', 'eventTime', 'location', 'description'].includes(field)) value = value.trim();
+    if (['title', 'eventTime', 'location', 'description', 'pic_email', 'pic_phone'].includes(field)) {
+      value = value === null ? null : value.trim() || null;
+    }
     if (field === 'customFields') value = value.map((name) => name.trim());
     if (field === 'imageUrl' && value === '') value = null;
     return [FIELD_TO_COLUMN[field], value];
@@ -356,6 +372,22 @@ router.post('/events/:eventId/publish', authenticate, async (req, res) => {
   }).eq('id', event.id).eq('created_by', req.user.id).eq('status', 'DRAFT').select().single();
   if (error) return res.status(400).json({ error: error.message });
   return res.json({ data, message: 'Event published.' });
+});
+
+// POST /events/:eventId/unpublish — return a published event to draft for editing.
+router.post('/events/:eventId/unpublish', authenticate, async (req, res) => {
+  if (!isNgoAdmin(req.user)) return res.status(403).json({ error: 'Only NGO admins can unpublish events.' });
+  const { data: event, error: eventError } = await getOwnedEvent(req.params.eventId, req.user.id);
+  if (eventError) return res.status(500).json({ error: eventError.message });
+  if (!event) return res.status(404).json({ error: 'Event not found.' });
+  if (event.status !== 'PUBLISHED') return res.status(409).json({ error: 'Only published events can be unpublished.' });
+
+  const { data, error } = await db.from('events').update({
+    status: 'DRAFT',
+    published_at: null
+  }).eq('id', event.id).eq('created_by', req.user.id).eq('status', 'PUBLISHED').select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  return res.json({ data, message: 'Event unpublished.' });
 });
 
 // POST /events/:eventId/join — confirm the student's event-specific contact details.

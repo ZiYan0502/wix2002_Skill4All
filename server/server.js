@@ -57,6 +57,8 @@ app.get('/api/v1/student-programmes', requireAuth, async (req, res) => {
       hoursReward: p.hours_reward,
       organization: p.organization,
       description: p.description,
+      pic_email: p.pic_email,
+      pic_phone: p.pic_phone,
     }))
   );
 });
@@ -85,6 +87,8 @@ app.get('/api/v1/student-programmes/:id', requireAuth, async (req, res) => {
     hoursReward: p.hours_reward,
     organization: p.organization,
     description: p.description,
+    pic_email: p.pic_email,
+    pic_phone: p.pic_phone,
   });
 });
 

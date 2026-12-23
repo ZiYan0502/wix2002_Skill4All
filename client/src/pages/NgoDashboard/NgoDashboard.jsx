@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NgoSidebar from '../../components/ngo/NgoSidebar';
 import NgoNavbar from '../../components/ngo/NgoNavbar';
@@ -348,49 +348,52 @@ const filteredCards = [...cards]
                           <p>{card.category}</p>
 
                         <div className="edit-status-wrapper">
-                          <button
-                          className="edit-btn"
-                          type="button"
-                          onClick={() =>
-                            setEditingStatusId(
-                              editingStatusId === card.id ? null : card.id
-                            )
-                          }
-                          >
-                            Status
-                            </button>
+                          {card.source !== 'events' && (
+                            <>
+                              <button
+                                className="edit-btn"
+                                type="button"
+                                onClick={() =>
+                                  setEditingStatusId(
+                                    editingStatusId === card.id ? null : card.id
+                                  )
+                                }
+                              >
+                                Status
+                              </button>
 
-                            <button
-                              className="edit-btn"
-                              type="button"
-                              onClick={() => setEditingProgramme(card)}
-                            >
-                              Edit
-                            </button>
-                            
-                            {editingStatusId === card.id && (
-                              <div className="status-dropdown">
-                                
-                                {["Ongoing", "Pending", "Done"].map((status) => (
-                                  <button
-                                  key={status}
-                                  type="button"
-                                  className={`status-option ${status.toLowerCase()}`}
-                                  onClick={() =>
-                                    handleStatusChange(card.id, status)
-                                  }
-                                  >
-                                    {status}
+                              {editingStatusId === card.id && (
+                                <div className="status-dropdown">
+                                  {["Ongoing", "Pending", "Done"].map((status) => (
+                                    <button
+                                      key={status}
+                                      type="button"
+                                      className={`status-option ${status.toLowerCase()}`}
+                                      onClick={() => handleStatusChange(card.id, status)}
+                                    >
+                                      {status}
                                     </button>
                                   ))}
-                                  
-                                  </div>
-                                )}
-                                
-                              </div>
+                                </div>
+                              )}
+                            </>
+                          )}
+
+                          <button
+                            className="edit-btn"
+                            type="button"
+                            onClick={() => setEditingProgramme(card)}
+                            disabled={card.source === 'events' && card.status !== 'Draft'}
+                            title={card.source === 'events' && card.status !== 'Draft'
+                              ? 'Unpublish this event before editing.'
+                              : undefined}
+                          >
+                            Edit
+                          </button>
 
                         </div>
 
+                      </div>
                       </div>
                     ))
                   ) : (

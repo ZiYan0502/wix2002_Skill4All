@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import NgoSidebar from "../../components/ngo/NgoSidebar";
 import NgoNavbar from "../../components/ngo/NgoNavbar";
 import NgoCreatePost from "../../components/ngo/NgoCreatePost";
-
-import { USE_MOCK_DATA } from "../../services/config";
 
 import {
   getNgoManageProgrammes,
@@ -80,7 +78,7 @@ function EventCard({
           <div className="ngo-event-detail">
             <span>♟</span>
             <span>
-              Slots: {programme.joinedCount ?? "—"}/
+              Number of Participants: {programme.joinedCount ?? "—"}/
               {programme.slots ?? "—"} Joined
             </span>
           </div>
@@ -94,7 +92,10 @@ function EventCard({
             type="button"
             className="ngo-event-edit-btn"
             onClick={() => onEdit(programme)}
-            disabled={disabled}
+            disabled={disabled || (programme.source === "events" && !isDraft)}
+            title={programme.source === "events" && !isDraft
+              ? "Unpublish this event before editing."
+              : undefined}
           >
             Edit
           </button>
@@ -244,8 +245,8 @@ export default function NgoProgrammes() {
 
       const updatedProgramme =
         programme.status === "Draft"
-          ? await publishNgoProgramme(programme.id)
-          : await unpublishNgoProgramme(programme.id);
+          ? await publishNgoProgramme(programme.id, programme.source)
+          : await unpublishNgoProgramme(programme.id, programme.source);
 
       handleProgrammeUpdated(updatedProgramme);
 
